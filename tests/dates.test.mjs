@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {windowMonths,key,occurs,validate} from '../dates.js';
+test('January remains centered with previous-year context',()=>assert.deepEqual(windowMonths(2026,0).map(key),['2025-11-01','2025-12-01','2026-01-01','2026-02-01','2026-03-01']));
+test('December remains centered with next-year context',()=>assert.deepEqual(windowMonths(2026,11).map(key),['2026-10-01','2026-11-01','2026-12-01','2027-01-01','2027-02-01']));
+test('minimal uses exactly the selected month',()=>assert.deepEqual(windowMonths(2026,11,true).map(key),['2026-12-01']));
+test('leap birthday skips non-leap years',()=>{const e={date:'2024-02-29',repeat:'yearly'};assert.ok(occurs(e,'2028-02-29'));assert.ok(!occurs(e,'2025-02-28'));});
+test('monthly 31 skips short months',()=>{const e={date:'2026-01-31',repeat:'monthly'};assert.ok(!occurs(e,'2026-02-28'));assert.ok(occurs(e,'2026-03-31'));});
+test('weekly recurrence respects start and inclusive end',()=>{const e={date:'2026-12-10',repeat:'weekly',until:'2026-12-24'};assert.ok(occurs(e,'2026-12-17'));assert.ok(occurs(e,'2026-12-24'));assert.ok(!occurs(e,'2026-12-31'));assert.ok(!occurs(e,'2026-12-03'));});
+test('invalid times and dates rejected',()=>{assert.throws(()=>validate({title:'x',date:'2026-02-30'}));assert.throws(()=>validate({title:'x',date:'2026-12-10',start_time:'12:00',end_time:'11:00'}));});

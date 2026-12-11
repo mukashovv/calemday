@@ -1,0 +1,125 @@
+import {months,key,parse,windowMonths,occurs,validate} from './dates.js';
+import {eventColors} from './colors.js';
+import * as store from './store.js';
+import {config} from './config.js';
+const $=s=>document.querySelector(s), today=()=>new Date();
+let year=today().getFullYear(),month=today().getMonth(),events=[],user=null,selectedDate=key(today()),busy=false;
+let minimal=false;try{minimal=localStorage.getItem('calemday.minimal')==='true';}catch{}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function tag(e,tint){return `<button class="tag" style="--tint:${tint}" data-event="${esc(e.id)}">${e.start_time?`<time>${esc(e.start_time.slice(0,5))}</time>`:''}${esc(e.title)}</button>`;}
+function dayTags(date){const rows=onDate(date),colors=eventColors(rows);return rows.map(e=>tag(e,colors.get(e.id))).join('');}
+function onDate(date){return events.filter(e=>occurs(e,date)).sort((a,b)=>(a.start_time||'').localeCompare(b.start_time||''));}
+function notice(message){$('#notice').textContent=message;clearTimeout(notice.timer);notice.timer=setTimeout(()=>$('#notice').textContent='',6000);}
+function render(){
+  const panel=document.querySelector('#search-results');if(panel){panel.hidden=true;document.querySelector('#global-search').setAttribute('aria-expanded','false');}
+  $('#year').value=year;$('#minimal').setAttribute('aria-checked',String(minimal));$('#minimal').title=minimal?'Раскрыть таблицу':'Включить минимализм';$('#minimal').innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/>'+(minimal?'':'<path d="M3 10h18M10 10v9"/>')+'</svg>';document.body.classList.toggle('minimal',minimal);
+  const previousScroll=$('#board').scrollLeft;
+  $('#board').innerHTML='<section class="date-rail" aria-label="Число"><h2>Дата</h2>'+Array.from({length:31},(_,i)=>`<div data-rail-day="${i+1}"><b>${i+1}</b><small></small></div>`).join('')+'</section>'+Array.from({length:64},(_,i)=>i-26).map(m=>{
+    const monthDate=new Date(year,m,1,12),columnYear=monthDate.getFullYear(),columnMonth=monthDate.getMonth(),name=months[columnMonth];
+    let rows='';
+    for(let day=1;day<=31;day++){
+      if(day>new Date(columnYear,columnMonth+1,0).getDate()){rows+='<div class="day unavailable" aria-hidden="true"></div>';continue;}
+      const date=new Date(columnYear,columnMonth,day,12),s=key(date);
+      rows+=`<div class="day ${s===key(today())?'today':''}" data-date="${s}" tabindex="0" role="group" aria-label="${day} ${name} ${columnYear}, добавить событие"><div class="tags">${dayTags(s)}</div></div>`;
+    }
+    return `<section class="month ${m===month?'selected':''}" data-month-column="${m}" aria-label="${name} ${columnYear}"><h2>${name}${columnYear!==year?' · '+columnYear:''}</h2>${rows}</section>`;
+  }).join('');
+  $('#board').scrollLeft=previousScroll;requestAnimationFrame(updateWeekdays);
+  const tasks=onDate(key(today())).map(e=>(e.start_time?e.start_time.slice(0,5)+' ':'')+e.title).join(' · ')||'День открыт для новых планов';
+  if($('#today-tasks').textContent!==tasks){$('#today-tasks').textContent=tasks;$('#today-tasks').classList.remove('typing');void $('#today-tasks').offsetWidth;$('#today-tasks').classList.add('typing');}
+  const nearest=Math.max(-24,Math.min(35,(today().getFullYear()-year)*12+today().getMonth()));
+  const menuMonths=Array.from({length:60},(_,i)=>i-24).sort((a,b)=>Math.abs(a-nearest)-Math.abs(b-nearest)||b-a);
+  $('#month-menu').innerHTML='<div class="month-options">'+menuMonths.map(i=>{const d=new Date(year,i,1);return `<button class="month-option" data-month="${i}" ${i===nearest?'aria-current="date"':''}><span>${months[d.getMonth()]}</span><small>${d.getFullYear()}</small></button>`;}).join('')+'</div>';
+  $('#storage-state').textContent=user?(store.cloudEnabled?'Облачный календарь':'Облако не подключено'):'На этом устройстве';
+  $('#login-open').textContent=user?'Аккаунт':'Войти';
+}
+async function reload(){events=await store.load(user);render();}
+function move(m){month=Math.max(-24,Math.min(35,m));render();scrollToMonth();}
+function scrollToMonth(){const column=$('[data-month-column="'+month+'"]');if(column){const board=$('#board');board.scrollLeft=column.offsetLeft-44-(board.clientWidth-44-column.getBoundingClientRect().width)/2;updateWeekdays();}}
+window.addEventListener('resize',scrollToMonth);
+function resetForm(date=selectedDate){const f=$('#event-form');f.reset();f.elements.id.value='';f.elements.date.value=date;$('#event-heading').textContent='Новое событие';$('#delete-event').hidden=true;$('#event-error').textContent='';repeatChanged();}
+function repeatChanged(){const repeat=$('#event-form').elements.repeat.value!=='none';$('#until-field').hidden=!repeat;$('#repeat-hint').hidden=!repeat;}
+function openDay(date,id){selectedDate=date;$('#day-weekday').textContent=parse(date).toLocaleDateString('ru',{weekday:'long'});$('#day-heading').textContent=parse(date).toLocaleDateString('ru',{day:'numeric',month:'long',year:'numeric'});$('#day-events').innerHTML=dayTags(date);resetForm(date);if(id)edit(id);if(!$('#event-dialog').open)$('#event-dialog').showModal();}
+function edit(id){const e=events.find(e=>e.id===id);if(!e)return;resetForm();for(const field of ['id','title','date','start_time','end_time','repeat','until','notes'])$('#event-form').elements[field].value=e[field]??'';$('#event-heading').textContent=e.repeat==='none'?'Редактировать событие':'Редактировать всю серию';$('#delete-event').hidden=false;repeatChanged();}
+async function mutation(action){if(busy)return;busy=true;$('#event-error').textContent='';$('#event-form').querySelectorAll('button').forEach(b=>b.disabled=true);try{await action();await reload();$('#event-dialog').close();notice('Сохранено');}catch(e){$('#event-error').textContent=e.message;}finally{busy=false;$('#event-form').querySelectorAll('button').forEach(b=>b.disabled=false);}}
+$('#event-form').onsubmit=e=>{e.preventDefault();const f=e.currentTarget;mutation(async()=>{const data=Object.fromEntries(new FormData(f));data.id=data.id||crypto.randomUUID();data.color=events.find(e=>e.id===data.id)?.color||['amber','rose','blue','lilac'][crypto.getRandomValues(new Uint32Array(1))[0]%4];for(const k of ['start_time','end_time','until'])data[k]=data[k]||null;if(data.repeat==='none')data.until=null;validate(data);await store.save(data,events,user);});};
+$('#delete-event').onclick=()=>{const f=$('#event-form');if(confirm(f.elements.repeat.value==='none'?'Удалить событие?':'Удалить всю серию повторяющихся событий?'))mutation(()=>store.remove(f.elements.id.value,events,user));};
+$('#new-event').onclick=()=>resetForm();$('#event-form').elements.repeat.onchange=repeatChanged;
+$('#today').onclick=()=>{year=today().getFullYear();month=today().getMonth();render();scrollToMonth();};
+$('#board').onclick=e=>{const row=e.target.closest('[data-date]');if(row)openDay(row.dataset.date,e.target.closest('[data-event]')?.dataset.event);};
+$('#day-events').onclick=e=>{const tag=e.target.closest('[data-event]');if(tag)edit(tag.dataset.event);};
+for(let y=year-50;y<=year+50;y++)$('#year').add(new Option(y,y));
+$('#year').onchange=e=>{year=Number(e.target.value);render();scrollToMonth();};
+$('#minimal').onclick=()=>{minimal=!minimal;try{localStorage.setItem('calemday.minimal',minimal);}catch{}render();scrollToMonth();};
+let closeTimer;
+function positionMenu(){const box=$('#month-menu-toggle').getBoundingClientRect();const el=$('#month-menu');el.style.left=Math.max(6,Math.min(box.left,innerWidth-el.offsetWidth-6))+'px';el.style.top=(box.top-5)+'px';}
+function menu(open){if(!$('#account-view').hidden)open=false;clearTimeout(closeTimer);$('#month-menu').hidden=!open;$('#month-menu-toggle').setAttribute('aria-expanded',String(open));if(open){positionMenu();$('#month-menu .month-options').scrollLeft=0;$('#month-menu .month-options').scrollTop=0;}}
+function queueClose(e){if(e.pointerType==='mouse')closeTimer=setTimeout(()=>{if(!$('#month-menu').contains(document.activeElement))menu(false);},180);}
+$('#month-menu-toggle').addEventListener('pointerenter',e=>{clearTimeout(closeTimer);if(e.pointerType==='mouse'&&innerWidth>740)menu(true);});
+$('#month-menu-toggle').addEventListener('pointerleave',queueClose);
+$('#month-menu').addEventListener('pointerenter',()=>clearTimeout(closeTimer));
+$('#month-menu').addEventListener('pointerleave',queueClose);
+$('#month-menu-toggle').onclick=()=>{if(!$('#account-view').hidden){$('#account-view').hidden=true;$('#calendar-view').hidden=false;document.body.classList.remove('account-open');menu(false);scrollToMonth();return;}menu(matchMedia('(hover:hover)').matches || $('#month-menu').hidden);};
+$('#month-menu').onclick=e=>{const b=e.target.closest('[data-month]');if(b){move(Number(b.dataset.month));menu(false);$('#month-menu-toggle').focus();}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false);});
+document.addEventListener('click',e=>{if(!e.target.closest('.month-nav'))menu(false);});
+window.addEventListener('resize',()=>{if(!$('#month-menu').hidden)positionMenu();});
+$('#board').addEventListener('keydown',e=>{if(e.target.matches('[data-date]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDay(e.target.dataset.date);}});
+function account(){ menu(false);document.body.classList.add('account-open');$('#calendar-view').hidden=true;$('#account-view').hidden=false;$('#account-email').textContent=user?user.email:'Локальный режим · данные хранятся в этом браузере';$('#logout').hidden=!user;$('#timezone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone;try{$('#display-name').value=localStorage.getItem('calemday.name')||'';}catch{} accountExtras(); }
+async function accountExtras(){const plan=$('#account-plan'),move=$('#import-local');plan.hidden=true;move.hidden=true;if(!user||!store.cloudEnabled)return;
+ let local=[];try{local=store.localEvents();}catch{}if(local.length){move.textContent=`Перенести в аккаунт события с этого устройства (${local.length})`;move.hidden=false;}
+ try{const bundle=await store.hasBundle();plan.innerHTML=bundle?'Тариф: <strong>Calemday + SuperTable</strong> · <a href="'+config.superTableUrl+'">Открыть SuperTable</a>':'Тариф: <strong>Calemday</strong>';plan.hidden=false;}catch{}}
+$('#import-local').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{const n=await store.importLocal(user);await reload();notice(`Перенесено событий: ${n}`);b.hidden=true;}catch(error){notice(error.message);}finally{b.disabled=false;}};
+$('#account-open').onclick=account;$('#save-name').onclick=()=>{try{localStorage.setItem('calemday.name',$('#display-name').value.trim());notice('Имя сохранено на этом устройстве');}catch{notice('Не удалось сохранить имя');}};
+$('#export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(events,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='calemday-events.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+// Full-page sign-in at #login, styled after SuperTable's login screen; same Supabase email/password.
+function authMessage(error){const m=String(error?.message||error||'');if(/invalid login/i.test(m))return 'Проверьте адрес почты и пароль.';if(/email not confirmed/i.test(m))return 'Подтвердите почту по ссылке из письма SuperTable, затем войдите.';if(/rate limit|too many/i.test(m))return 'Слишком много попыток. Подождите немного и попробуйте снова.';if(/fetch|network|import|module/i.test(m))return 'Нет соединения с сервером входа. Проверьте интернет и попробуйте снова.';return m||'Не удалось войти.';}
+function syncRoute(){const open=location.hash==='#login'&&!user;$('#login-view').hidden=!open;document.body.classList.toggle('login-open',open);if(open){menu(false);$('#search-results').hidden=true;$('#global-search').setAttribute('aria-expanded','false');$('#auth-error').textContent='';setTimeout(()=>$('#login-email').focus(),0);}else if(location.hash==='#login'){history.replaceState(null,'',location.pathname+location.search);}}
+function openLogin(){if(location.hash!=='#login'){history.pushState({login:true},'','#login');}syncRoute();}
+function closeLogin(){if(history.state?.login)history.back();else{history.replaceState(null,'',location.pathname+location.search);syncRoute();}}
+window.addEventListener('popstate',syncRoute);window.addEventListener('hashchange',syncRoute);
+$('#login-open').onclick=()=>user?account():openLogin();
+$('#login-back').onclick=closeLogin;
+$('#login-home').onclick=e=>{e.preventDefault();closeLogin();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#login-view').hidden)closeLogin();});
+$('.password-toggle').onclick=e=>{const input=$('#login-password'),b=e.currentTarget,visible=input.type==='password';input.type=visible?'text':'password';b.setAttribute('aria-pressed',String(visible));b.setAttribute('aria-label',visible?'Скрыть пароль':'Показать пароль');input.focus();};
+$('#auth-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=$('#login-submit');if(b.disabled)return;b.disabled=true;b.textContent='Входим…';$('#auth-error').textContent='';try{const s=await store.login(f.elements.email.value.trim(),f.elements.password.value);user=s.user;events=[];f.reset();$('#login-password').type='password';history.replaceState(null,'',location.pathname+location.search);syncRoute();render();try{await reload();}catch(error){notice(error.message);}account();}catch(error){$('#auth-error').textContent=authMessage(error);}finally{b.disabled=false;b.textContent='Войти';}};
+$('#logout').onclick=async()=>{try{await store.logout();user=null;await reload();account();}catch(error){notice(error.message);}};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+render();scrollToMonth();syncRoute();try{await reload();}catch(error){notice(error.message);}
+// Local use never depends on the CDN or on Supabase availability.
+try{if(store.hasStoredSession()){const s=await store.session();user=s?.user||null;events=[];render();syncRoute();await reload();}}catch(error){notice(error.message);}
+window.addEventListener('storage',e=>{if(e.key==='calemday.events.v1'&&!user)reload().catch(error=>notice(error.message));});
+setInterval(()=>{if(!$('#event-dialog').open)render();},60000);
+
+// Spotlight-style search stays local to the active calendar/account.
+let searchResults=[],activeResult=0;
+const searchInput=$('#global-search'),searchPanel=$('#search-results');
+function hideSearch(){searchPanel.hidden=true;searchInput.setAttribute('aria-expanded','false');searchInput.removeAttribute('aria-activedescendant');}
+function paintSearch(){searchPanel.innerHTML=searchResults.length?searchResults.map((r,i)=>`<button role="option" id="search-result-${i}" aria-selected="${i===activeResult}" data-result="${i}" class="search-result ${r.type}"><span class="search-icon">${r.type==='month'?'▦':'✓'}</span><span><strong>${esc(r.title)}</strong><small>${esc(r.detail)}</small></span></button>`).join(''):'<p class="search-empty">Ничего не найдено</p>';searchPanel.hidden=false;searchInput.setAttribute('aria-expanded','true');if(searchResults.length)searchInput.setAttribute('aria-activedescendant','search-result-'+activeResult);else searchInput.removeAttribute('aria-activedescendant');}
+function search(){const q=searchInput.value.trim().toLocaleLowerCase('ru').replaceAll('ё','е');if(!q){hideSearch();return;}const matches=text=>q.split(/\s+/).every(token=>text.toLocaleLowerCase('ru').replaceAll('ё','е').includes(token));
+ const foundMonths=Array.from({length:60},(_,i)=>i-24).map(m=>{const d=new Date(year,m,1);return {type:'month',month:m,title:months[d.getMonth()]+' '+d.getFullYear(),detail:'Перейти к месяцу'};}).filter(r=>matches(r.title));
+ const foundEvents=events.filter(e=>matches(e.title+' '+(e.notes||'')+' '+e.date+' '+months[parse(e.date).getMonth()]+' '+(e.start_time||''))).map(e=>({type:'event',id:e.id,date:e.date,title:e.title,detail:parse(e.date).toLocaleDateString('ru',{day:'numeric',month:'long',year:'numeric'})+(e.start_time?' · '+e.start_time.slice(0,5):'')+(e.repeat!=='none'?' · Повторяется':'')}));
+ searchResults=[...foundMonths,...foundEvents];activeResult=0;paintSearch();}
+function chooseResult(index){const r=searchResults[index];if(!r)return;hideSearch();menu(false);$('#account-view').hidden=true;$('#calendar-view').hidden=false;document.body.classList.remove('account-open');if(r.type==='month')move(r.month);else {const d=parse(r.date);if(d.getFullYear()<year-2||d.getFullYear()>year+2)year=d.getFullYear();if(![...$('#year').options].some(o=>Number(o.value)===year))$('#year').add(new Option(year,year));month=(d.getFullYear()-year)*12+d.getMonth();render();scrollToMonth();openDay(r.date,r.id);}searchInput.value='';}
+searchInput.addEventListener('input',search);searchInput.addEventListener('focus',()=>{if(searchInput.value.trim())search();});
+searchInput.addEventListener('keydown',e=>{if(e.key==='Escape'){hideSearch();return;}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!searchResults.length)return;activeResult=(activeResult+(e.key==='ArrowDown'?1:-1)+searchResults.length)%searchResults.length;paintSearch();$('#search-result-'+activeResult)?.scrollIntoView({block:'nearest'});}if(e.key==='Enter'){e.preventDefault();if(!searchPanel.hidden)chooseResult(activeResult);}});
+searchPanel.addEventListener('click',e=>{const b=e.target.closest('[data-result]');if(b)chooseResult(Number(b.dataset.result));});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.global-search'))hideSearch();});
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchInput.focus();searchInput.select();}});
+
+function updateWeekdays(){
+ const board=$('#board'),rect=board.getBoundingClientRect();
+ if(!rect.width)return;
+ const center=rect.left+44+(rect.width-44)/2;
+ let closest=null,distance=Infinity;
+ board.querySelectorAll('[data-month-column]').forEach(column=>{const r=column.getBoundingClientRect();if(!r.width)return;const d=Math.abs(r.left+r.width/2-center);if(d<distance){distance=d;closest=column;}});
+ if(!closest)return;
+ const offset=Number(closest.dataset.monthColumn),date=new Date(year,offset,1,12),days=new Date(year,offset+1,0).getDate();
+ const label=months[date.getMonth()]+' '+date.getFullYear();
+ $('.date-rail').setAttribute('aria-label','Дни недели: '+label);$('.date-rail h2').title=label;
+ document.querySelectorAll('[data-rail-day]').forEach(row=>{const day=Number(row.dataset.railDay),valid=day<=days;const wd=valid?new Date(year,offset,day,12).getDay():-1;row.querySelector('small').textContent=valid?['вс','пн','вт','ср','чт','пт','сб'][wd]:'';row.classList.toggle('rail-weekend',wd===0||wd===6);row.title=valid?day+' '+label:'';});
+}
+let weekdaysFrame;
+$('#board').addEventListener('scroll',()=>{cancelAnimationFrame(weekdaysFrame);weekdaysFrame=requestAnimationFrame(updateWeekdays);},{passive:true});
+requestAnimationFrame(updateWeekdays);

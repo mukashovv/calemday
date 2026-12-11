@@ -1,0 +1,5 @@
+import {chromium} from '@playwright/test';import assert from 'node:assert/strict';
+const browser=await chromium.launch({channel:'chrome',headless:true});const p=await browser.newPage({viewport:{width:1440,height:900}});await p.goto('http://127.0.0.1:4173/');await p.locator('.month.selected').waitFor();
+const centered=()=>p.evaluate(()=>{const b=document.querySelector('#board').getBoundingClientRect(),m=document.querySelector('.month.selected').getBoundingClientRect();return Math.abs(m.left+m.width/2-(b.left+44+(b.width-44)/2))<2});assert.ok(await centered());
+await p.locator('#board').evaluate(b=>b.scrollLeft=b.scrollWidth);assert.ok(await p.locator('[data-month-column="35"]').evaluate(el=>{const b=document.querySelector('#board').getBoundingClientRect(),r=el.getBoundingClientRect();return Math.abs(r.left+r.width/2-(b.left+44+(b.width-44)/2))<2}));
+await p.locator('#today').click();assert.ok(await centered());console.log('PASS: current month centered, December two years ahead reachable and centered, Today restores center');await browser.close();

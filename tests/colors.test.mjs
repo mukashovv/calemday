@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {eventColors} from '../colors.js';
+test('colors are stable, unique within a day, and exclude green',()=>{const rows=Array.from({length:100},(_,i)=>({id:'event-'+i}));const colors=eventColors(rows);assert.equal(new Set(colors.values()).size,100);assert.deepEqual(colors,eventColors([...rows].reverse()));for(const color of colors.values()){const hue=Number(color.match(/\d+/)[0]);assert.ok(hue<60||hue>=180);}});

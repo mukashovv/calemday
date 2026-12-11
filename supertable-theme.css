@@ -1,0 +1,197 @@
+:root{color-scheme:light;--ink:#282925;--soft:#646760;--rule:#dedfd9;--paper:#fff;--wash:#f7f8f5;--done:#d9ead3;--font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-family:var(--font);color:var(--ink);background:white;font-size:16px}
+.layout-picker {display:none}
+@media (width > 740px) and (height > 660px) {
+ .layout-picker {display:inline-grid;align-items:center;position:relative;width:50px;height:28px;flex:none;padding:3px;border:1px solid #cdd1ca;border-radius:20px;background:#edf0eb;box-shadow:inset 1px 2px 4px #26332324,inset -1px -2px 3px white}
+ .layout-picker svg {position:relative;z-index:1;width:22px;height:22px;padding:4px;color:#50584d}
+ .layout-picker::before {content:"";position:absolute;left:3px;top:2px;width:22px;height:22px;border-radius:50%;background:linear-gradient(145deg,#fff,#e7eae5);box-shadow:1px 2px 4px #26332338}
+ .layout-picker[aria-checked=true] {background:#e0e9dc}
+ .layout-picker[aria-checked=true]::before,.layout-picker[aria-checked=true] svg {transform:translateX(20px)}
+ @media (prefers-reduced-motion:no-preference) {
+  .layout-picker svg,.layout-picker::before {transition:transform .2s ease}
+ }
+}
+
+
+/* Dimensions and neutral workbook surfaces from SuperTable; calendar-only structure. */
+body{color:var(--ink);font-family:var(--font)}
+header{min-height:44px;padding:5px 16px;background:#f5f7f3;border-color:#dce1db;gap:16px}
+header .logo{height:27px;width:140px}header button{border:0;font-size:.85rem;color:var(--soft)}
+header .layout-picker{min-height:0;padding:3px}
+.toolbar{padding:5px 16px;min-height:34px;border-bottom:1px solid #dce1db;gap:6px}
+.year-label{font-size:.76rem;color:var(--soft);gap:6px}#year{font-size:.88rem;letter-spacing:0;font-weight:550;color:var(--ink);padding:2px 4px}
+#today{font-size:.76rem;color:var(--soft);padding:3px 8px;min-height:24px}
+.today-line{padding:5px 16px;min-height:28px;font-size:.76rem;gap:8px}.caption{color:var(--soft)}.live-dot{display:none}
+.board{border-color:#dce1db;grid-auto-rows:minmax(0,1fr)}
+.month{display:flex;flex-direction:column;border-color:#dce1db;min-height:0}
+.month h2,.month.selected h2{position:static;min-height:25px;padding:4px 8px;background:#f7f8f5;color:var(--soft);font-size:.78rem;font-weight:550;border-color:#dce1db}
+.month h2 small{display:none}.month.context{background:white}.month.selected h2{color:var(--ink)}
+.day,.minimal .day{flex:1;min-height:19px;padding:0;gap:0;border-color:#dce1db;font-size:clamp(.76rem,1.54dvh,.94rem)}
+.day.weekend{background:white}.day.today{background:white}.day:hover{box-shadow:inset 0 0 0 1px #97aa96}
+.date-button{width:64px;min-height:0;border-radius:0;background:#f7f9f6;border-right:1px solid #dce1db;flex-direction:row;justify-content:space-between;align-items:center;padding:0 8px;font-size:inherit;font-weight:630;gap:3px}
+.date-button small{font-size:.78em;font-weight:400;color:var(--soft)}
+.today .date-button{box-shadow:inset 3px 0 #416d49;color:#244f2f;background:#e8f1e7}.today .date-button small{color:var(--soft)}
+.tags{padding:1px 5px;gap:3px;overflow:auto;flex-wrap:nowrap}.tag,.minimal .tag{font-size:.78rem;min-height:0;padding:1px 5px;flex-shrink:0;max-width:100%}.tag time{font-size:.75em}
+.minimal .board{grid-template-columns:1fr;background:white}.minimal .month{border-left:0}
+.month-scroll{padding:0 10px;gap:6px;min-height:20px;background:#f5f7f3;border-color:#dce1db}.month-scroll button{padding:0 6px;min-height:20px;font-size:12px}#month-range{height:12px;accent-color:#a3aaa0}#month-output{font-size:.7rem}
+footer{padding:0 10px max(0px,env(safe-area-inset-bottom));min-height:34px;gap:0;border-color:#dce1db}footer button{min-height:34px;padding:0 11px;font-size:.83rem;border-radius:0}#month-menu-toggle{border-top-color:#4b7257;color:#2d5940}
+#month-menu{width:190px;border:1px solid #a6adba63;border-radius:15px;background:rgba(250,250,253,.94);box-shadow:inset 0 1px 0 white,0 7px 24px #30384721}#month-menu button{height:40px;font-size:.88rem;padding:0 10px;border-radius:7px}
+dialog{color:var(--ink);border:1px solid var(--rule);border-radius:18px;padding:24px;box-shadow:0 20px 80px #27292226}dialog::backdrop{background:#20231f4a;backdrop-filter:none}.primary{background:var(--ink);border:1px solid var(--ink);border-radius:11px;min-height:44px;padding:12px 19px}.primary:hover{background:#42453d}
+form input:not([type=hidden]),form select,textarea,#display-name{border-color:#ced1c8;border-radius:8px;font-size:1rem;min-height:43px;padding:9px 11px}form label{font-size:.87rem}#notice:not(:empty){background:var(--ink)}
+@media(max-width:740px){header{padding:4px 8px;min-height:40px}.toolbar{padding:4px 8px}.year-label{font-size:.72rem}.today-line{padding:4px 8px}.month h2{padding:2px 5px}.date-button{width:3.2rem;padding-inline:5px}.day{font-size:clamp(.64rem,1.65dvh,.92rem)}footer{padding-inline:1px}footer button{font-size:.72rem;padding:0 5px}.month-scroll{padding:0 5px}.tag{font-size:.72rem}dialog{padding:18px}}
+
+#month-menu {position:fixed;inset:auto;margin:0;transform:translateY(-100%);width:min(190px,calc(100vw - 12px));padding:6px;border:1px solid #a6adba63;border-radius:15px;background:rgba(250,250,253,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:var(--ink);box-shadow:inset 0 1px 0 white,0 7px 24px #30384721;overflow:hidden}
+#month-menu:popover-open {display:flex;flex-direction:column}
+#month-menu input {flex:none;min-height:36px;font-size:.9rem;background:var(--wash)}
+#month-menu button {width:100%;height:40px;padding:0 10px;border-radius:7px;text-align:start;font-size:.88rem}
+#month-menu button:hover,#month-menu button:focus-visible {background:var(--wash)}
+#month-menu .month-create {flex:none;font-size:.86rem;font-weight:400;color:var(--ink)}
+.month-options {max-height:240px;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--rule);box-sizing:content-box}
+.month-option:not([hidden]) {display:block}
+.month-option[aria-current] {background:#e7e9ef;color:#292d36}
+.allocation-button {display:inline-grid;place-items:center;justify-self:start;width:34px;height:34px;flex:none;padding:0;border-radius:10px}
+
+
+.sheet-totals .totals-month {align-self:center}
+.totals-month dt {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mobile-tab-label {display:none}
+.allocation-button {position:relative;background:transparent}
+.allocation-button img:first-child {filter:drop-shadow(0 1px 1px #58607855)}
+.allocation-button .bag-mark {position:absolute;width:8px;height:8px;top:17px;left:13px;border-radius:2px}
+.month-summary {display:contents}
+.summary-allocation {display:none}
+#month-picker[aria-current]::after {content:"";flex:none;width:6px;height:6px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:translateY(2px) rotate(-45deg)}
+.month-option small {font:inherit}
+@media (min-width:741px) {
+ .month-summary {display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;border-bottom:1px solid var(--grid-line)}
+ .month-summary .sheet-totals {border:0;padding-right:0}
+ .summary-allocation {display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:4px 8px;color:var(--ink);font-size:.86rem;border-radius:5px}
+ .summary-allocation:hover {background:var(--wash)}
+ .summary-allocation svg {width:16px;height:16px}
+ .allocation-button {display:none}
+ #month-menu {
+   width:min(1080px,calc(100vw - 24px));padding:4px;border:0;border-radius:0;
+   background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none
+ }
+ #month-menu input,#month-menu button {pointer-events:auto}
+ #month-menu .month-options {pointer-events:auto;width:fit-content;max-width:100%;border:0}
+
+ #month-menu input {width:min(100%,210px)}
+ #month-menu .month-create {width:auto;align-self:start;background:transparent}
+ #month-menu .month-create:hover {text-decoration:underline;text-underline-offset:3px}
+ .month-options {display:flex;gap:5px;padding:5px 0 1px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity}
+ #month-menu .month-option {width:auto;flex:0 0 auto;width:clamp(72px,calc((min(1080px,100vw - 24px) - 63px)/12),88px);min-width:0;height:48px;padding:3px;text-align:center;background:#fff;border:1px solid #b3bac540;border-radius:9px;scroll-snap-align:start}
+ .month-option span,.month-option small {display:block}
+ .month-option span {font-size:.76rem;overflow:hidden;text-overflow:ellipsis}
+ .month-option small {color:var(--soft);font-size:.69rem}
+ #month-menu .month-option[aria-current],#month-menu .month-option:hover {background:#e5e9ef;border-color:#aab3c1}
+}
+
+/* One frozen date rail and twelve actual horizontally scrollable month columns. */
+.board,.minimal .board{position:relative;display:flex;justify-content:flex-start;overflow:auto;scrollbar-width:auto;grid-template-columns:none;align-items:stretch}
+.month,.minimal .month{flex:0 0 calc((100% - 44px)/4);display:grid!important;grid-template-rows:25px repeat(31,minmax(20px,1fr));min-height:645px;border-left:0}
+.date-rail{position:sticky;left:0;z-index:2;flex:0 0 44px;display:grid;grid-template-rows:25px repeat(31,minmax(20px,1fr));min-height:645px;background:#f7f9f6;border-right:1px solid #dce1db}
+.date-rail h2{margin:0;padding:4px 5px;font-size:.78rem;color:var(--soft);background:#eff3ee;font-weight:600}
+.date-rail>div{display:flex;align-items:center;padding:0 8px;border-bottom:1px solid #dce1db;font-size:clamp(.76rem,1.54dvh,.94rem);font-weight:630}
+.month h2,.month.selected h2{background:#eff3ee;color:#425043;font-weight:600;padding:3px 8px}
+.day,.minimal .day{min-height:0;cursor:pointer;overflow:hidden}.day.unavailable{background:#f7f8f5;cursor:default}.day.today{box-shadow:inset 0 0 0 1px #97aa96;background:#f4f8f2}
+.tags{width:100%;min-width:0}.minimal .month{flex-basis:calc(100% - 44px)}
+#day-weekday{margin-left:auto;color:var(--soft);font-size:.76rem;white-space:nowrap}.dialog-head h2{font-size:1.15rem}
+#month-menu{position:fixed;bottom:auto;max-height:65vh;z-index:5}
+#month-menu input{border:1px solid var(--rule);border-radius:8px;padding:8px 10px}
+@media(max-width:740px){.month,.minimal .month{flex-basis:calc(100% - 44px)}#month-menu .month-option{display:block}.date-rail>div{font-size:.8rem}}
+.board::-webkit-scrollbar{height:14px;width:14px}
+.board::-webkit-scrollbar-track{background:#f1f1f1}
+.board::-webkit-scrollbar-thumb{background:#b5b5b5;border:3px solid #f1f1f1;border-radius:8px}
+.board::-webkit-scrollbar-thumb:hover{background:#909090}
+/* Half-width context at the ends keeps Jan–Dec next year centered at scroll limits. */
+@media(min-width:741px){body:not(.minimal) .month[data-month-column="-26"],body:not(.minimal) .month[data-month-column="37"]{flex-basis:calc((100% - 44px)/8)}}
+.minimal .month[data-month-column="-26"],.minimal .month[data-month-column="-25"],.minimal .month[data-month-column="36"],.minimal .month[data-month-column="37"]{display:none!important}
+@media(max-width:740px){.month[data-month-column="-26"],.month[data-month-column="-25"],.month[data-month-column="36"],.month[data-month-column="37"]{display:none!important}}
+/* Prominent masthead, matching SuperTable's icon + bold wordmark hierarchy. */
+header{min-height:68px;padding:10px 16px}
+header>a{display:inline-flex;align-items:center;gap:10px;color:#163c35;text-decoration:none;flex-shrink:0}
+header .brand-symbol{width:44px;height:44px;object-fit:contain}
+header .brand-name{font-size:30px;font-weight:750;letter-spacing:-1.2px;line-height:1.1}
+header .brand-name>span{color:#59ad87}
+@media(max-width:740px){header{min-height:60px;padding:8px;gap:8px}header>a{gap:7px}header .brand-symbol{width:38px;height:38px}header .brand-name{font-size:26px;letter-spacing:-1px}header #storage-state{font-size:9px;max-width:88px}}
+@media(max-width:380px){header #storage-state{display:none}header #login-open{margin-left:auto}}
+/* Slightly smaller branding with a compact masthead. */
+header{min-height:50px;padding:5px 16px}
+header .brand-symbol{width:36px;height:36px}
+header .brand-name{font-size:26px;letter-spacing:-1px}
+@media(max-width:740px){header{min-height:46px;padding:4px 8px}header .brand-symbol{width:32px;height:32px}header .brand-name{font-size:23px;letter-spacing:-.8px}}
+.account-open #month-menu-toggle{background:transparent;border-top-color:transparent;color:var(--ink)}
+.account-open #month-menu-toggle span{display:none}
+.account-open #account-open{background:white;border-top:2px solid #4b7257;color:#2d5940}
+header{position:relative}.global-search{position:absolute;left:50%;transform:translateX(-50%);width:min(36vw,480px);display:flex;align-items:center;gap:8px;border:1px solid #d9dfea;background:#fff;border-radius:10px;padding:0 10px;color:#747d94}.global-search>span{font-size:25px}.global-search input{width:100%;min-width:0;border:0;background:transparent;padding:8px 0;font-size:13px;outline-offset:0;color:var(--ink)}
+#search-results{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:min(620px,calc(100vw - 24px));max-height:min(540px,70dvh);overflow:auto;padding:10px;background:rgba(255,255,255,.97);backdrop-filter:blur(20px);border:1px solid #d9deed;border-radius:19px;box-shadow:0 16px 60px #43528630;z-index:20}
+.search-result{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:12px;border-radius:12px;margin:3px 0;color:#29344c}.search-result[aria-selected=true],.search-result:hover{background:#e8edff}.search-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:11px;font-size:24px;background:#e4dcff;color:#7255cf}.search-result.event .search-icon{background:#ffe1ca;color:#cd7432}.search-result>span:last-child{min-width:0}.search-result strong{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}.search-result small{display:block;margin-top:4px;font-size:12px;color:#7b8294}.search-empty{padding:18px;font-size:14px;color:#747d94}
+@media(max-width:1000px){header #storage-state{display:none}header #minimal{margin-left:auto}.global-search{width:32vw}header #login-open{margin-left:auto}}
+@media(max-width:740px){header{flex-wrap:wrap}.global-search{position:relative;order:5;left:auto;transform:none;flex:1 0 100%;width:100%}.global-search input{font-size:16px}#search-results{top:calc(100% + 5px)}header #login-open{margin-left:auto}}
+header{z-index:10}
+/* Three months, fitted 31-row sheet; only the horizontal axis scrolls. */
+.board,.minimal .board{overflow-x:auto;overflow-y:hidden;min-height:0}
+.month,.minimal .month,.date-rail{min-height:0;height:100%;grid-template-rows:28px 25px repeat(31,minmax(0,1fr))}
+.month{flex-basis:calc((100% - 44px)/3)}
+.month-top{display:flex;justify-content:center;align-items:center;background:white;border-bottom:1px solid #dce1db;min-height:0}
+.date-rail>.month-top{padding:0;background:white}
+.month-top #today{min-height:0;padding:3px 8px;font-size:.76rem;line-height:1;color:var(--soft)}
+.date-rail>div:not(.month-top){min-height:0;overflow:hidden;line-height:1}
+.day,.minimal .day{min-height:0;line-height:1;overflow:hidden}
+.tags{overflow:hidden;min-height:0;align-items:center}
+.tag,.minimal .tag{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-height:100%;line-height:1.1}
+@media(min-width:741px){body:not(.minimal) .month[data-month-column="-26"],body:not(.minimal) .month[data-month-column="37"]{display:none!important}}
+.minimal .month{flex-basis:calc(100% - 44px)}
+@media(max-width:740px){.month,.minimal .month{flex-basis:calc(100% - 44px)}.date-rail>div:not(.month-top){font-size:clamp(8px,1.4dvh,12px)}.tag{font-size:clamp(8px,1.4dvh,12px)}}
+/* Today belongs to the fixed year toolbar, not the scrolling sheet. */
+.toolbar{position:relative}
+.toolbar>#today{position:absolute;left:calc(50% + 22px);transform:translateX(-50%);margin:0;white-space:nowrap}
+.month,.minimal .month,.date-rail{grid-template-rows:25px repeat(31,minmax(0,1fr))}
+/* Today's summary aligns with the boundary before the central month. */
+.today-line{display:grid;grid-template-columns:calc(44px + (100% - 44px)/3) minmax(0,1fr);gap:0;padding:5px 0}
+.today-line>.caption{text-align:right;padding-right:10px;white-space:nowrap}
+.today-line>#today-tasks{display:block;min-width:0;width:100%;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.today-line>.live-dot{display:none}
+.minimal .today-line{grid-template-columns:44px minmax(0,1fr)}
+.minimal .today-line>.caption{font-size:10px;padding-right:4px}
+@media(max-width:740px){.today-line{grid-template-columns:44px minmax(0,1fr);padding:4px 0}.today-line>.caption{font-size:10px;padding-right:4px}}
+/* Center today's tasks without a redundant label. */
+.today-line,.minimal .today-line{display:flex;justify-content:center;padding:5px 16px}
+.today-line>#today-tasks{text-align:center;padding:0;width:100%;min-width:0}
+@media(max-width:740px){.today-line,.minimal .today-line{padding:4px 8px}}
+/* One centered toolbar group for Today and today's tasks. */
+.toolbar>.today-summary{position:absolute;left:calc(50% + 22px);transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:12px;max-width:calc(100% - 370px);min-width:0}
+.today-summary>#today{position:static;transform:none;flex:none;margin:0;white-space:nowrap}
+.today-summary>#today-tasks{font-size:.76rem;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+@media(max-width:740px){.toolbar>.today-summary{position:static;transform:none;margin-left:auto;max-width:calc(100% - 140px);gap:6px}.today-summary>#today-tasks{font-size:.72rem}.today-summary>#today{padding-inline:3px}}
+.date-rail>[data-rail-day]{display:flex;justify-content:space-between;gap:2px;padding-inline:4px}
+.date-rail>[data-rail-day] b{font-weight:630}
+.date-rail>[data-rail-day] small{font-size:.72em;font-weight:400;color:var(--soft)}
+.date-rail>.rail-weekend small{color:#9b6b65}
+
+/* Full-page sign-in, modelled on SuperTable's login screen with Calemday branding. */
+body.login-open>header,body.login-open>main,body.login-open>footer,body.login-open>#account-view{display:none!important}
+#login-view{flex:1;min-height:100dvh;display:flex;flex-direction:column;background:white}
+.login-mast{display:flex;align-items:center;padding:27px clamp(20px,4.2vw,72px);min-height:90px}
+.login-mast a{display:inline-flex;border-radius:8px}.login-logo{height:42px;width:auto}
+.login-welcome{flex:1;display:grid;place-items:center;padding:16px 20px clamp(66px,11vh,120px);background:radial-gradient(ellipse at center,white 30%,transparent 78%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M8 10.5h4' stroke='%23282925' stroke-opacity='.085' stroke-linecap='round'/%3E%3C/svg%3E");background-size:auto,20px 20px}
+.login-panel{width:min(100%,430px);padding:24px 12px;background:#fff;text-align:center;animation:login-enter .33s ease both}
+@keyframes login-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.login-panel h1{font-size:1.65rem;font-weight:650;letter-spacing:-.04em;margin:0 0 8px}
+.login-lead{margin:0 0 20px;color:var(--soft);font-size:.92rem;line-height:1.5}
+#auth-form{text-align:left}
+#auth-form .field{margin-bottom:15px}#auth-form .field>label{display:block;margin:0 0 7px;font-size:.87rem;font-weight:550}
+#auth-form input{margin-top:0;width:100%}
+.password-control{position:relative}.password-control input{padding-right:48px!important}
+.password-toggle{position:absolute;right:3px;top:0;bottom:0;width:42px;min-height:0;display:grid;place-items:center;padding:0;color:var(--soft);border:0;background:transparent;border-radius:8px}
+.password-toggle:hover{background:transparent;color:var(--ink)}.password-toggle svg{width:21px;height:21px}
+.password-toggle[aria-pressed=false] .eye-off{display:none}
+#auth-form .form-actions{align-items:center;margin-top:16px}
+#auth-form .primary{color:#fff;font-weight:600;min-width:96px}#auth-form .primary:disabled{opacity:.6}
+.text-btn{color:var(--ink);font-size:.9rem;background:transparent;padding:6px 3px;min-height:0;text-decoration:none}
+.text-btn:hover{background:transparent;text-decoration:underline;text-underline-offset:3px}
+.login-links{display:flex;justify-content:center;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-top:14px}
+.secondary{display:inline-flex;align-items:center;justify-content:center;padding:12px 19px;min-height:44px;border-radius:11px;font-weight:570;background:white;border:1px solid var(--rule);color:var(--ink);text-decoration:none}
+.secondary:hover{background:var(--wash)}
+.login-note{margin:18px auto 0;max-width:340px;font-size:.78rem;line-height:1.55;color:var(--soft)}
+@media(max-width:740px){.login-mast{padding:16px 20px;min-height:68px}.login-logo{height:34px}.login-welcome{padding-bottom:35px}}

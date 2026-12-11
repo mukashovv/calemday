@@ -1,0 +1,14 @@
+import {chromium} from '@playwright/test';import assert from 'node:assert/strict';
+const browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage({viewport:{width:1440,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+await page.goto('http://127.0.0.1:4173/');await page.locator('.month.selected').waitFor();
+assert.equal(await page.locator('.month').count(),64);assert.equal(await page.locator('.date-rail>div').count(),31);assert.equal(await page.locator('.date-button').count(),0);
+assert.ok(await page.evaluate(()=>{const b=document.querySelector('#board'),m=document.querySelector('[data-month-column="0"]');return Math.abs(m.getBoundingClientRect().width*3+44-b.clientWidth)<2}));
+await page.locator('#board').evaluate(b=>b.scrollLeft=0);assert.equal(await page.locator('#board').evaluate(b=>b.scrollLeft),0);
+await page.locator('#board').evaluate(b=>b.scrollLeft=b.scrollWidth);assert.ok(await page.locator('#board').evaluate(b=>Math.abs(b.scrollLeft+b.clientWidth-b.scrollWidth)<2));
+await page.locator('#today').click();await page.locator('[data-month-column="11"] [data-date]').first().click();assert.ok(await page.locator('#day-weekday').textContent());await page.locator('[name=title]').fill('Проверка');await page.locator('#event-form [type=submit]').click();await page.waitForFunction(()=>!document.querySelector('#event-dialog').open);assert.equal(await page.locator('#board .tag').count(),1);
+await page.locator('#month-menu-toggle').hover();await page.locator('[data-month="-24"]').click();assert.equal(await page.locator('#board').evaluate(b=>b.scrollLeft),0);
+await page.locator('#month-menu-toggle').hover();await page.locator('[data-month="11"]').click();
+await page.screenshot({path:'tests/desktop.png'});
+await page.locator('#minimal').click();assert.ok(await page.evaluate(()=>Math.abs(document.querySelector('[data-month-column="0"]').getBoundingClientRect().width+44-document.querySelector('#board').clientWidth)<2));await page.locator('#minimal').click();
+await page.setViewportSize({width:390,height:844});await page.screenshot({path:'tests/mobile.png'});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+await page.locator('#today').click();await page.locator('#board .tag').click();page.once('dialog',d=>d.accept());await page.locator('#delete-event').click();await page.waitForFunction(()=>!document.querySelector('#event-dialog').open);assert.equal(await page.locator('#board .tag').count(),0);assert.deepEqual(errors,[]);console.log('PASS: three columns, single date rail, native scroll endpoints January/December, hover menu, event CRUD, weekday, minimal and mobile');await browser.close();
