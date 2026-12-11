@@ -1,5 +1,5 @@
 /* Dark theme on top of the calm layout. */
-:root{color-scheme:dark;--navy:#e9ecf5;--ink:#e9ecf5;--soft:#a3abbf;--rule:#2a3142;--wash:#1a2030;--page:#11151f;--lavender:#3b3470;--line:#2a3142;--muted:#8a93a8;background:#11151f}
+:root{color-scheme:dark;--navy:#e9ecf5;--ink:#e9ecf5;--soft:#a3abbf;--rule:#2a3142;--wash:#1a2030;--page:#11151f;--lavender:#3b3470;--line:#2a3142;--muted:#8a93a8;--weekend:#ff7d72;background:#11151f}
 body{background:#11151f;color:var(--ink)}
 button:hover{background:#222a3c}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:#a99df5}
@@ -19,7 +19,7 @@ header #login-open:hover,.primary:hover,.landing-cta:hover{background:#cfd5e6}
 .day{border-bottom-color:#20263400;border-bottom:1px solid #222838}
 .day.today{background:#1e1b38;box-shadow:inset 0 0 0 1px #5b4fc9}.day:hover{box-shadow:inset 0 0 0 1px #5b4fc9}
 .day.unavailable{background:#141925}
-.tag{filter:saturate(1.1) brightness(.92);color:#1a1f2c}
+.tag{filter:saturate(1.1) brightness(.92);color:#1a1f2c;border-color:#ffffff59;box-shadow:inset 0 1px 0 #ffffffb3,0 1px 2px #0006,0 3px 10px #0004}
 #month-menu{background:rgba(22,27,39,.96);border-color:var(--rule);color:var(--ink)}
 .month-option[aria-current]{background:#3b3470;color:var(--ink)}
 dialog{background:#161b27;color:var(--ink);border-color:var(--rule)}dialog::backdrop{background:#000a}

@@ -22,7 +22,7 @@ function render(){
     for(let day=1;day<=31;day++){
       if(day>new Date(columnYear,columnMonth+1,0).getDate()){rows+='<div class="day unavailable" aria-hidden="true"></div>';continue;}
       const date=new Date(columnYear,columnMonth,day,12),s=key(date);
-      rows+=`<div class="day ${s===key(today())?'today':''}" data-date="${s}" tabindex="0" role="group" aria-label="${day} ${name} ${columnYear}, ${t(t('добавить событие'))}"><div class="tags">${dayTags(s)}</div></div>`;
+      const wd=date.getDay();rows+=`<div class="day ${s===key(today())?'today':''}" data-date="${s}" tabindex="0" role="group" aria-label="${day} ${name} ${columnYear}, ${t('добавить событие')}"><span class="day-mark${wd===0||wd===6?' weekend':''}" aria-hidden="true">${day}<small>${weekdaysShort[wd]}</small></span><div class="tags">${dayTags(s)}</div></div>`;
     }
     return `<section class="month ${m===month?'selected':''}" data-month-column="${m}" aria-label="${name} ${columnYear}"><h2>${name}${columnYear!==year?' · '+columnYear:''}</h2>${rows}</section>`;
   }).join('');
@@ -69,9 +69,9 @@ window.addEventListener('resize',()=>{if(!$('#month-menu').hidden)positionMenu()
 $('#board').addEventListener('keydown',e=>{if(e.target.matches('[data-date]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDay(e.target.dataset.date);}});
 function account(){ menu(false);document.body.classList.add('account-open');$('#calendar-view').hidden=true;$('#account-view').hidden=false;$('#account-email').textContent=user?user.email:t('Локальный режим · данные хранятся в этом браузере');$('#logout').hidden=!user;$('#timezone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone;try{$('#display-name').value=localStorage.getItem('calemday.name')||'';}catch{} accountExtras(); }
 async function accountExtras(){const plan=$('#account-plan'),move=$('#import-local');plan.hidden=true;move.hidden=true;if(!user||!store.cloudEnabled)return;
- let local=[];try{local=store.localEvents();}catch{}if(local.length){move.textContent=t(t('Перенести в аккаунт события с этого устройства'))+` (${local.length})`;move.hidden=false;}
- try{const bundle=await store.hasBundle();plan.innerHTML=bundle?t(t('Тариф:'))+' <strong>Calemday + SuperTable</strong> · <a href="'+config.superTableUrl+'">'+t(t('Открыть SuperTable'))+'</a>':t(t('Тариф:'))+' <strong>Calemday</strong>';plan.hidden=false;}catch{}}
-$('#import-local').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{const n=await store.importLocal(user);await reload();notice(t(t('Перенесено событий:'))+' '+n);b.hidden=true;}catch(error){notice(error.message);}finally{b.disabled=false;}};
+ let local=[];try{local=store.localEvents();}catch{}if(local.length){move.textContent=t('Перенести в аккаунт события с этого устройства')+` (${local.length})`;move.hidden=false;}
+ try{const bundle=await store.hasBundle();plan.innerHTML=bundle?t('Тариф:')+' <strong>Calemday + SuperTable</strong> · <a href="'+config.superTableUrl+'">'+t('Открыть SuperTable')+'</a>':t('Тариф:')+' <strong>Calemday</strong>';plan.hidden=false;}catch{}}
+$('#import-local').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{const n=await store.importLocal(user);await reload();notice(t('Перенесено событий:')+' '+n);b.hidden=true;}catch(error){notice(error.message);}finally{b.disabled=false;}};
 $('#account-open').onclick=account;$('#save-name').onclick=()=>{try{localStorage.setItem('calemday.name',$('#display-name').value.trim());notice(t('Имя сохранено на этом устройстве'));}catch{notice(t('Не удалось сохранить имя'));}};
 $('#export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(events,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='calemday-events.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 // Full-page sign-in at #login, styled after SuperTable's login screen; same Supabase email/password.
@@ -104,10 +104,10 @@ setInterval(()=>{if(!$('#event-dialog').open)render();},60000);
 let searchResults=[],activeResult=0;
 const searchInput=$('#global-search'),searchPanel=$('#search-results');
 function hideSearch(){searchPanel.hidden=true;searchInput.setAttribute('aria-expanded','false');searchInput.removeAttribute('aria-activedescendant');}
-function paintSearch(){searchPanel.innerHTML=searchResults.length?searchResults.map((r,i)=>`<button role="option" id="search-result-${i}" aria-selected="${i===activeResult}" data-result="${i}" class="search-result ${r.type}"><span class="search-icon">${r.type==='month'?'▦':'✓'}</span><span><strong>${esc(r.title)}</strong><small>${esc(r.detail)}</small></span></button>`).join(''):'<p class="search-empty">'+t(t('Ничего не найдено'))+'</p>';searchPanel.hidden=false;searchInput.setAttribute('aria-expanded','true');if(searchResults.length)searchInput.setAttribute('aria-activedescendant','search-result-'+activeResult);else searchInput.removeAttribute('aria-activedescendant');}
+function paintSearch(){searchPanel.innerHTML=searchResults.length?searchResults.map((r,i)=>`<button role="option" id="search-result-${i}" aria-selected="${i===activeResult}" data-result="${i}" class="search-result ${r.type}"><span class="search-icon">${r.type==='month'?'▦':'✓'}</span><span><strong>${esc(r.title)}</strong><small>${esc(r.detail)}</small></span></button>`).join(''):'<p class="search-empty">'+t('Ничего не найдено')+'</p>';searchPanel.hidden=false;searchInput.setAttribute('aria-expanded','true');if(searchResults.length)searchInput.setAttribute('aria-activedescendant','search-result-'+activeResult);else searchInput.removeAttribute('aria-activedescendant');}
 function search(){const q=searchInput.value.trim().toLocaleLowerCase('ru').replaceAll('ё','е');if(!q){hideSearch();return;}const matches=text=>q.split(/\s+/).every(token=>text.toLocaleLowerCase('ru').replaceAll('ё','е').includes(token));
  const foundMonths=Array.from({length:60},(_,i)=>i-24).map(m=>{const d=new Date(year,m,1);return {type:'month',month:m,title:monthNames[d.getMonth()]+' '+d.getFullYear(),detail:t('Перейти к месяцу')};}).filter(r=>matches(r.title));
- const foundEvents=events.filter(e=>matches(e.title+' '+(e.notes||'')+' '+e.date+' '+monthNames[parse(e.date).getMonth()]+' '+(e.start_time||''))).map(e=>({type:'event',id:e.id,date:e.date,title:e.title,detail:parse(e.date).toLocaleDateString(locale,{day:'numeric',month:'long',year:'numeric'})+(e.start_time?' · '+e.start_time.slice(0,5):'')+(e.repeat!=='none'?' · '+t(t('Повторяется')):'')}));
+ const foundEvents=events.filter(e=>matches(e.title+' '+(e.notes||'')+' '+e.date+' '+monthNames[parse(e.date).getMonth()]+' '+(e.start_time||''))).map(e=>({type:'event',id:e.id,date:e.date,title:e.title,detail:parse(e.date).toLocaleDateString(locale,{day:'numeric',month:'long',year:'numeric'})+(e.start_time?' · '+e.start_time.slice(0,5):'')+(e.repeat!=='none'?' · '+t('Повторяется'):'')}));
  searchResults=[...foundMonths,...foundEvents];activeResult=0;paintSearch();}
 function chooseResult(index){const r=searchResults[index];if(!r)return;hideSearch();menu(false);$('#account-view').hidden=true;$('#calendar-view').hidden=false;document.body.classList.remove('account-open');if(r.type==='month')move(r.month);else {const d=parse(r.date);if(d.getFullYear()<year-2||d.getFullYear()>year+2)year=d.getFullYear();if(![...$('#year').options].some(o=>Number(o.value)===year))$('#year').add(new Option(year,year));month=(d.getFullYear()-year)*12+d.getMonth();render();scrollToMonth();openDay(r.date,r.id);}searchInput.value='';}
 searchInput.addEventListener('input',search);searchInput.addEventListener('focus',()=>{if(searchInput.value.trim())search();});
@@ -122,6 +122,8 @@ function updateWeekdays(){
  const center=rect.left+44+(rect.width-44)/2;
  let closest=null,distance=Infinity;
  board.querySelectorAll('[data-month-column]').forEach(column=>{const r=column.getBoundingClientRect();if(!r.width)return;const d=Math.abs(r.left+r.width/2-center);if(d<distance){distance=d;closest=column;}});
+ // Per-column day labels fade out as the column reaches the sticky date rail on the left.
+ const edge=rect.left+44;board.querySelectorAll('[data-month-column]').forEach(column=>{const r=column.getBoundingClientRect();if(!r.width||r.right<rect.left||r.left>rect.right)return;column.style.setProperty('--mark',Math.max(0,Math.min(1,(r.left-edge-6)/160)).toFixed(3));});
  if(!closest)return;
  const offset=Number(closest.dataset.monthColumn),date=new Date(year,offset,1,12),days=new Date(year,offset+1,0).getDate();
  const label=monthNames[date.getMonth()]+' '+date.getFullYear();

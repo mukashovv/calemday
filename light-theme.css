@@ -1,5 +1,5 @@
 /* Light theme: neutral white and grey on top of the calm layout, minimal accent. */
-:root{--navy:#1f1f1f;--ink:#1f1f1f;--soft:#6b6b6b;--rule:#e6e6e6;--wash:#f6f6f6;--page:#fafafa;--lavender:#ececec;--line:#e6e6e6;--muted:#8a8a8a}
+:root{--navy:#1f1f1f;--ink:#1f1f1f;--soft:#6b6b6b;--rule:#e6e6e6;--wash:#f6f6f6;--page:#fafafa;--lavender:#ececec;--line:#e6e6e6;--muted:#8a8a8a;--weekend:#d6332a}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:#1f1f1f}
 button:hover{background:#f1f1f1}
 header .brand-name>span{color:#8a8a8a}

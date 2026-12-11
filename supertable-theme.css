@@ -214,3 +214,11 @@ footer .footer-theme{margin-left:auto;padding-right:8px;display:flex;align-items
 .account-theme{margin:18px 0 4px}
 .login-mast{justify-content:space-between}
 @media(max-width:740px){footer .theme-picker-label{display:none}footer .theme-dot{width:18px;height:18px}}
+/* Quiet date + weekday at the start of every day row; faded near the sticky date rail. */
+:root{--weekend:#c8392f}
+.date-rail>.rail-weekend small{color:var(--weekend)}
+.day-mark{flex:none;align-self:center;display:flex;align-items:baseline;gap:3px;width:3.1em;padding-left:7px;font-size:.74em;font-variant-numeric:tabular-nums;color:var(--muted,#8a93a8);opacity:var(--mark,1);pointer-events:none;user-select:none;white-space:nowrap}
+.day-mark small{font-size:.86em;opacity:.85}
+.day-mark.weekend small{color:var(--weekend);opacity:.75}
+.minimal .day-mark{display:none}
+@media(max-width:740px){.day-mark{display:none}}

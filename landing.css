@@ -13,7 +13,7 @@ body.landing-open>header,body.landing-open>main,body.landing-open>footer,body.la
 .landing-hero{max-width:1120px;margin:auto;text-align:center;padding:clamp(28px,6vh,64px) clamp(20px,4.2vw,56px) clamp(48px,8vh,90px)}
 .landing-hero h1{font-size:clamp(2.3rem,5.6vw,4.4rem);line-height:1.08;letter-spacing:-.03em;font-weight:560;margin:0 auto 22px;max-width:16ch}
 .landing-hero h1 .nowrap{white-space:nowrap}
-.landing-hero mark{color:inherit;background:var(--lavender);border-radius:.32em;padding:0 .18em}
+.landing-hero mark{display:inline-block;color:inherit;background:var(--lavender);border-radius:.28em;padding:.02em .16em .06em;line-height:.98;vertical-align:baseline}
 .landing-hero>p{font-size:clamp(1rem,1.6vw,1.22rem);line-height:1.55;color:var(--soft);max-width:38rem;margin:0 auto 30px}
 .landing-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px}.landing-actions.center{justify-content:center}
 #plans .landing-actions{margin-top:34px}
