@@ -1,0 +1,17 @@
+/* Light theme: neutral white and grey on top of the calm layout, minimal accent. */
+:root{--navy:#1f1f1f;--ink:#1f1f1f;--soft:#6b6b6b;--rule:#e6e6e6;--wash:#f6f6f6;--page:#fafafa;--lavender:#ececec;--line:#e6e6e6;--muted:#8a8a8a}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:#1f1f1f}
+button:hover{background:#f1f1f1}
+header .brand-name>span{color:#8a8a8a}
+.global-search:focus-within{border-color:#cfcfcf}
+.layout-picker{background:#f1f1f1;border-color:#dcdcdc}.layout-picker[aria-checked=true]{background:#e4e4e4}
+#today{background:#f1f1f1}#today:hover{background:#e8e8e8}
+.date-rail,.day.unavailable{background:#fafafa}.date-rail h2,.month h2,.month.selected h2{background:#f4f4f4}
+.day{border-bottom-color:#efefef}
+.day:hover,.day.today{box-shadow:inset 0 0 0 1px #cfcfcf}.day.today{background:#f7f7f7}
+.month-option[aria-current]{background:#ececec}
+.primary:hover,.landing-cta:hover,header #login-open:hover{background:#3a3a3a}
+.band-tint{background:#f4f4f4}
+.landing-plans li::before{color:#1f1f1f}
+.tint-lilac,.tint-rose,.tint-amber,.tint-blue{background:#f0f0f0}
+.login-welcome{background:none}

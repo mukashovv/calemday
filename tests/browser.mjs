@@ -1,5 +1,5 @@
 import {chromium} from '@playwright/test';import assert from 'node:assert/strict';
-const browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage({viewport:{width:1440,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+const browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage({viewport:{width:1440,height:900}});await page.addInitScript(()=>{try{sessionStorage.setItem('calemday.guest','1');localStorage.setItem('calemday.lang','ru');}catch{}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://127.0.0.1:4173/');await page.locator('.month.selected').waitFor();
 assert.equal(await page.locator('.month').count(),64);assert.equal(await page.locator('.date-rail>div').count(),31);assert.equal(await page.locator('.date-button').count(),0);
 assert.ok(await page.evaluate(()=>{const b=document.querySelector('#board'),m=document.querySelector('[data-month-column="0"]');return Math.abs(m.getBoundingClientRect().width*3+44-b.clientWidth)<2}));

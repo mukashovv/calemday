@@ -195,3 +195,22 @@ body.login-open>header,body.login-open>main,body.login-open>footer,body.login-op
 .secondary:hover{background:var(--wash)}
 .login-note{margin:18px auto 0;max-width:340px;font-size:.78rem;line-height:1.55;color:var(--soft)}
 @media(max-width:740px){.login-mast{padding:16px 20px;min-height:68px}.login-logo{height:34px}.login-welcome{padding-bottom:35px}}
+
+/* Tokens used by the landing page; themes override them. Green theme values. */
+:root{--navy:#163c35;--page:#f6f8f4;--lavender:#d6f0df;--band-tint:#eef6f0;--accent:#4c977a}
+/* Language button and theme picker (all themes). */
+.pref-lang{min-height:30px;padding:4px 9px;border:1px solid var(--rule);border-radius:8px;font-size:.78rem;font-weight:650;letter-spacing:.04em;color:var(--soft);background:transparent}
+.pref-lang:hover{color:var(--ink)}
+header .pref-lang{border:1px solid var(--rule);padding:4px 9px}
+.theme-picker{display:inline-flex;align-items:center;gap:7px}
+.theme-picker-label{font-size:.78rem;color:var(--soft);margin-right:3px;white-space:nowrap}
+.theme-dot{width:20px;height:20px;min-height:0;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0000002e;cursor:pointer}
+.theme-dot[aria-checked=true]{box-shadow:0 0 0 2px var(--ink)}
+.theme-dot.dot-calm,.theme-dot.dot-calm:hover{background:linear-gradient(135deg,#161c2c 50%,#e6e1fb 50%)}
+.theme-dot.dot-green,.theme-dot.dot-green:hover{background:linear-gradient(135deg,#163c35 50%,#a9e8c2 50%)}
+.theme-dot.dot-light,.theme-dot.dot-light:hover{background:linear-gradient(135deg,#ffffff 50%,#d9d9d9 50%)}
+.theme-dot.dot-dark,.theme-dot.dot-dark:hover{background:linear-gradient(135deg,#0d1018 50%,#3a4257 50%)}
+footer .footer-theme{margin-left:auto;padding-right:8px;display:flex;align-items:center}
+.account-theme{margin:18px 0 4px}
+.login-mast{justify-content:space-between}
+@media(max-width:740px){footer .theme-picker-label{display:none}footer .theme-dot{width:18px;height:18px}}

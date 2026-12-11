@@ -1,6 +1,6 @@
 // Sign-in page check. Supabase Auth is mocked: no request reaches the real project.
 import {chromium} from '@playwright/test';import assert from 'node:assert/strict';
-const browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage({viewport:{width:1280,height:800}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+const browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage({viewport:{width:1280,height:800}});await page.addInitScript(()=>{try{sessionStorage.setItem('calemday.guest','1');localStorage.setItem('calemday.lang','ru');}catch{}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
 let mode='bad',calls=0;
 await page.route('**/auth/v1/**',route=>{calls++;const body=JSON.parse(route.request().postData()||'{}');
   if(mode==='bad')return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error:'invalid_grant',error_description:'Invalid login credentials',code:'invalid_credentials',msg:'Invalid login credentials'})});

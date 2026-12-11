@@ -1,0 +1,63 @@
+/* Calm theme: navy ink, cool grey surfaces, lavender highlights, pastel event chips.
+   Loaded last so it re-tints the existing layout without changing its structure. */
+:root{--navy:#161c2c;--ink:#161c2c;--soft:#5d6478;--rule:#e1e5ee;--wash:#f5f7fb;--page:#f1f4fc;--lavender:#e6e1fb;--band-tint:linear-gradient(180deg,#f3f1fd,#eef3fc);--accent:#6b5bd6;--line:#e1e5ee;--muted:#7a8196;color:var(--ink);background:var(--page)}
+body{background:var(--page);color:var(--ink)}
+button:hover{background:#eef1f8}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #7c6ee6;outline-offset:3px}
+
+/* Header */
+header{background:#fff;border-bottom:1px solid var(--rule)}
+header>a{color:var(--navy)}
+header .brand-name{color:var(--navy);font-weight:720}
+header .brand-name>span{color:#4a9ba8}
+.global-search{border-color:var(--rule);background:var(--wash);border-radius:12px;color:#8a91a5}
+.global-search:focus-within{background:#fff;border-color:#c9c2f3}
+header #login-open{background:var(--navy);color:#fff;border-radius:10px;padding:7px 16px;min-height:34px;font-weight:560}
+header #login-open:hover{background:#252d42}
+#storage-state{color:var(--muted)}
+.layout-picker{background:#eef0f7;border-color:#d8dceb}.layout-picker svg{color:#4e566b}.layout-picker[aria-checked=true]{background:var(--lavender)}
+
+/* Toolbar */
+.toolbar{background:#fff}
+#today{background:#eef0f7;color:var(--ink);border-radius:9px;padding:4px 12px}
+#today:hover{background:#e4e7f2}
+#year{color:var(--ink)}
+
+/* Sheet */
+.board{background:#fff;border-color:var(--rule)}
+.date-rail{background:#f7f8fc;border-right-color:var(--rule)}
+.date-rail h2{background:#f1f3f9;color:var(--soft)}
+.date-rail>div{border-bottom-color:var(--rule)}
+.month{border-right-color:var(--rule)}
+.month h2,.month.selected h2{background:#f1f3f9;color:var(--ink);border-color:var(--rule)}
+.day{border-bottom-color:#eceff5}
+.day:hover{box-shadow:inset 0 0 0 1px #c9c2f3}
+.day.today{background:#f6f4fe;box-shadow:inset 0 0 0 1px #c9c2f3}
+.day.unavailable{background:#f7f8fc}
+.tag{border:0;border-radius:999px;padding:2px 10px;background:var(--tint);box-shadow:none;color:#232a3d;font-weight:500}
+.tag time{opacity:.6}
+
+/* Footer and month menu */
+footer{background:#fff;border-top-color:var(--rule)}
+#month-menu-toggle{border-top-color:var(--navy);color:var(--navy)}
+.month-option[aria-current]{background:var(--lavender);color:var(--navy)}
+
+/* Dialogs, forms, buttons */
+dialog{border-color:var(--rule);border-radius:20px;box-shadow:0 30px 90px #161c2c2e}
+dialog::backdrop{background:#161c2c40}
+.primary{background:var(--navy);border-color:var(--navy);color:#fff;border-radius:12px}
+.primary:hover{background:#252d42}
+form input:not([type=hidden]),form select,textarea,#display-name{border-color:#d6dbe7;border-radius:10px}
+#notice:not(:empty){background:var(--navy)}
+
+/* Account */
+#account-view{background:var(--page)}
+.account-card{border-color:var(--rule)}
+.plans article{background:#fff;border-color:var(--rule);border-radius:18px}
+
+/* Sign-in page */
+#login-view{background:var(--page)}
+.login-welcome{background:radial-gradient(ellipse at center,#fff 25%,transparent 75%)}
+.login-panel{background:#fff;border:1px solid var(--rule);border-radius:22px;padding:34px 30px;box-shadow:0 20px 60px #161c2c12}
+.secondary{border-color:var(--rule)}
+.account-open #account-open{border-top-color:var(--navy);color:var(--navy)}
