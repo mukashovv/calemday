@@ -34,7 +34,7 @@ jobs:
       - name: Collect runtime files
         run: |
           mkdir _site
-          cp index.html app.css supertable-theme.css app.js dates.js colors.js store.js shared-session.js config.js CNAME _site/
+          cp index.html app.css supertable-theme.css landing.css calm-theme.css light-theme.css dark-theme.css app.js dates.js colors.js store.js shared-session.js i18n.js prefs.js config.js CNAME _site/
           cp -r assets _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v5
