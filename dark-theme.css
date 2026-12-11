@@ -44,3 +44,5 @@ form input:not([type=hidden]),form select,textarea,#display-name,#auth-form inpu
 .event-sheet .sheet-title{background:transparent}
 .event-sheet .pill-field input{background:transparent}
 .switch-ui::after{background:#e9ecf5}
+.year-card:hover{box-shadow:0 10px 30px #0006}
+.view-switch button[aria-pressed=true],.view-switch button[aria-pressed=true]:hover{background:#2a3142}
