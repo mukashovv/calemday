@@ -1,128 +1,171 @@
-// Three zoom levels: months (the board), one year (12 mini months), six years.
-// Pinch with two fingers (trackpad or touch) or use the switch buttons to move between them.
-import {t, monthNames} from './i18n.js';
+// Three zoom levels below the toolbar: months (the board), one year, six years.
+// Pinch with two fingers (trackpad or touch) is the main way; the toolbar switch is the fallback.
+// Animations touch only transform and opacity, and start a frame after any DOM work.
+import {monthNames} from './i18n.js';
 import {miniMonth, dayKey} from './mini-month.js';
 
-const EASE = 'cubic-bezier(.22,.8,.24,1)', DURATION = 460;
+const EASE = 'cubic-bezier(.25,.8,.25,1)', DURATION = 420;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 export function mountZoom({root, board, getCenter, goTo, marked, canGesture}) {
   const view = root.querySelector('#zoom-view'), yearLayer = view.querySelector('#year-layer'), yearsLayer = view.querySelector('#years-layer');
   const title = view.querySelector('#zoom-title');
   let level = 'month', zoomYear = new Date().getFullYear(), busy = false;
 
+  const place = () => { view.style.top = board.offsetTop + 'px'; };
+  addEventListener('resize', () => { place(); if (level === 'years') paintCanvases(); });
+
   // ---- rendering ----
   function drawYear(y) {
     const today = dayKey(new Date()), marks = marked(y);
-    yearLayer.innerHTML = `<div class="year-grid">${Array.from({length: 12}, (_, m) => miniMonth(y, m, {today, marked: marks})).join('')}</div>`;
+    yearLayer.innerHTML = `<div class="year-grid">${Array.from({length: 12}, (_, m) => miniMonth(y, m, {today, marked: marks, cls: 'year-month'})).join('')}</div>`;
   }
   const yearsStart = y => y - 1;
   function drawYears(y) {
-    const today = dayKey(new Date()), start = yearsStart(y), now = new Date().getFullYear();
+    const start = yearsStart(y), now = new Date().getFullYear();
     yearsLayer.innerHTML = `<div class="years-grid">${Array.from({length: 6}, (_, i) => {
       const yy = start + i;
-      return `<button type="button" class="year-card${yy === now ? ' current' : ''}${yy === y ? ' focus' : ''}" data-go-year="${yy}" aria-label="${yy}"><span class="year-card-title">${yy}</span><span class="year-card-months">${
-        Array.from({length: 12}, (_, m) => miniMonth(yy, m, {today, tag: 'span', nameTag: 'span'})).join('')}</span></button>`;
+      return `<button type="button" class="year-card${yy === now ? ' current' : ''}${yy === y ? ' focus' : ''}" data-go-year="${yy}" aria-label="${yy}"><span class="year-card-title">${yy}</span><canvas class="year-canvas" data-year="${yy}" aria-hidden="true"></canvas></button>`;
     }).join('')}</div>`;
+    paintCanvases();
+  }
+  // Six years are drawn on canvas: 72 months as HTML would be thousands of nodes.
+  function paintCanvases() {
+    const css = getComputedStyle(document.documentElement), v = name => css.getPropertyValue(name).trim();
+    const ink = v('--ink') || '#222', soft = v('--soft') || '#777', accent = v('--accent') || '#6b5bd6';
+    const font = getComputedStyle(document.body).fontFamily, dpr = Math.min(2, devicePixelRatio || 1);
+    const now = new Date(), ty = now.getFullYear(), tm = now.getMonth(), td = now.getDate();
+    yearsLayer.querySelectorAll('canvas[data-year]').forEach(canvas => {
+      const {width: W, height: H} = canvas.getBoundingClientRect(); if (!W || !H) return;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+      const y = Number(canvas.dataset.year), cols = W < 260 ? 3 : 4, rows = 12 / cols;
+      const cw = W / cols, ch = H / rows, label = Math.max(9, Math.min(12, cw * .11));
+      for (let m = 0; m < 12; m++) {
+        const x0 = (m % cols) * cw, y0 = Math.floor(m / cols) * ch, current = y === ty && m === tm;
+        ctx.font = `600 ${label}px ${font}`; ctx.fillStyle = current ? accent : ink; ctx.globalAlpha = current ? 1 : .78;
+        ctx.textBaseline = 'top'; ctx.fillText(monthNames[m], x0 + 2, y0 + 2);
+        const gx = x0 + 2, gy = y0 + label + 8, gw = cw - 14, gh = ch - label - 14, step = Math.min(gw / 7, gh / 6);
+        const r = Math.max(.9, step * .17), lead = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+        for (let d = 1; d <= days; d++) {
+          const i = lead + d - 1, cx = gx + (i % 7) * step + step / 2, cy = gy + Math.floor(i / 7) * step + step / 2;
+          const today = current && d === td, weekend = i % 7 > 4;
+          ctx.globalAlpha = today ? 1 : weekend ? .28 : .5; ctx.fillStyle = today ? accent : soft;
+          ctx.beginPath(); ctx.arc(cx, cy, today ? r * 2.1 : r, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+    });
   }
   function head() {
     title.textContent = level === 'years' ? `${yearsStart(zoomYear)} – ${yearsStart(zoomYear) + 5}` : String(zoomYear);
     document.querySelectorAll('[data-view-switch] [data-level]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.level === level)));
     document.body.dataset.zoom = level;
+    const select = document.querySelector('#year');
+    if (select && level !== 'month') { if (![...select.options].some(o => Number(o.value) === zoomYear)) select.add(new Option(zoomYear, zoomYear)); select.value = zoomYear; }
   }
 
   // ---- animation helpers ----
-  const anim = (el, frames, opts = {}) => reduced() ? Promise.resolve() : el.animate(frames, {duration: DURATION, easing: EASE, fill: 'both', ...opts}).finished.then(a => a?.cancel?.());
-  function originOf(el, container) {
+  const anim = (el, frames, opts = {}) => {
+    if (!el || reduced()) return Promise.resolve();
+    el.style.willChange = 'transform, opacity';
+    const a = el.animate(frames, {duration: DURATION, easing: EASE, fill: 'both', ...opts});
+    return a.finished.then(() => { a.cancel(); el.style.willChange = ''; });
+  };
+  const rect = el => el.getBoundingClientRect();
+  function origin(el) {
     if (!el) return '50% 40%';
-    const r = el.getBoundingClientRect(), c = container.getBoundingClientRect();
+    const r = rect(el), c = rect(view);
     return `${r.left - c.left + r.width / 2}px ${r.top - c.top + r.height / 2}px`;
   }
-  function scaleFor(el, container) {
+  function scaleTo(el) {
     if (!el) return 2.2;
-    const r = el.getBoundingClientRect(), c = container.getBoundingClientRect();
-    return Math.min(4, Math.max(1.6, Math.min(c.width / r.width, c.height / r.height) * .7));
+    const r = rect(el), c = rect(view);
+    return Math.min(3.2, Math.max(1.6, Math.min(c.width / r.width, c.height / r.height) * .75));
   }
+  const show = (...els) => els.forEach(el => { el.hidden = false; });
 
   // ---- transitions ----
   async function toYear(y, from) {
     if (busy) return; busy = true;
-    zoomYear = y; const prev = level; level = 'year';
-    drawYear(y); view.hidden = false; yearLayer.hidden = false; head();
+    const prev = level; zoomYear = y; level = 'year'; head();
+    drawYear(y); place(); show(view, yearLayer);
     const target = yearLayer.querySelector(`[data-mini="${y}-${from?.m ?? new Date().getMonth()}"]`);
     if (prev === 'month') {
-      // The board shrinks into its mini month; the year grows from it.
-      target?.scrollIntoView({block: 'center'});
-      const origin = originOf(target, view), s = scaleFor(target, view);
-      yearsLayer.hidden = true;
+      if (target) yearLayer.scrollTop = Math.max(0, target.offsetTop - (yearLayer.clientHeight - target.offsetHeight) / 2);
+      const o = origin(target), s = scaleTo(target);
+      await frame();
       await Promise.all([
-        anim(yearLayer, [{transform: `scale(${s})`, opacity: 0, transformOrigin: origin}, {transform: 'none', opacity: 1, transformOrigin: origin}]),
-        anim(view.querySelector('.zoom-head'), [{opacity: 0}, {opacity: 1}]),
-        anim(board, [{transform: 'none', opacity: 1}, {transform: 'scale(.55)', opacity: 0}], {duration: DURATION * .8}),
+        anim(yearLayer, [{transform: `scale(${s})`, opacity: 0, transformOrigin: o}, {transform: 'none', opacity: 1, transformOrigin: o}]),
+        anim(board, [{opacity: 1}, {opacity: 0}], {duration: DURATION * .55, easing: 'ease-out'}),
       ]);
     } else if (prev === 'years') {
-      const card = yearsLayer.querySelector(`[data-go-year="${y}"]`), origin = originOf(card, view);
-      const c = card?.getBoundingClientRect(), v = view.getBoundingClientRect(), s = c ? c.width / v.width : .35;
+      const card = yearsLayer.querySelector(`[data-go-year="${y}"]`), o = origin(card), s = card ? rect(card).width / rect(view).width : .35;
+      await frame();
       await Promise.all([
-        anim(yearLayer, [{transform: `scale(${s})`, opacity: 0, transformOrigin: origin}, {transform: 'none', opacity: 1, transformOrigin: origin}]),
-        anim(yearsLayer, [{transform: 'none', opacity: 1, transformOrigin: origin}, {transform: `scale(${1 / s})`, opacity: 0, transformOrigin: origin}]),
+        anim(yearLayer, [{transform: `scale(${s})`, opacity: 0, transformOrigin: o}, {transform: 'none', opacity: 1, transformOrigin: o}]),
+        anim(yearsLayer, [{transform: 'none', opacity: 1, transformOrigin: o}, {transform: `scale(${1 / s})`, opacity: 0, transformOrigin: o}]),
       ]);
-      yearsLayer.hidden = true;
-    } else yearsLayer.hidden = true;
-    board.style.visibility = 'hidden';
+    }
+    yearsLayer.hidden = true; board.style.visibility = 'hidden';
     busy = false;
   }
   async function toYears(y) {
     if (busy) return; busy = true;
-    zoomYear = y; level = 'years';
-    drawYears(y); view.hidden = false; yearsLayer.hidden = false; head();
-    const card = yearsLayer.querySelector(`[data-go-year="${y}"]`), origin = originOf(card, view);
-    const c = card?.getBoundingClientRect(), v = view.getBoundingClientRect(), s = c ? c.width / v.width : .35;
+    const fromMonth = level === 'month'; zoomYear = y; level = 'years'; head();
+    place(); show(view, yearsLayer); drawYears(y);
+    const card = yearsLayer.querySelector(`[data-go-year="${y}"]`), o = origin(card), s = card ? rect(card).width / rect(view).width : .35;
+    await frame();
     await Promise.all([
-      anim(yearsLayer, [{transform: `scale(${1 / s})`, opacity: 0, transformOrigin: origin}, {transform: 'none', opacity: 1, transformOrigin: origin}]),
-      yearLayer.hidden ? null : anim(yearLayer, [{transform: 'none', opacity: 1, transformOrigin: origin}, {transform: `scale(${s})`, opacity: 0, transformOrigin: origin}]),
+      anim(yearsLayer, [{transform: `scale(${1 / s})`, opacity: 0, transformOrigin: o}, {transform: 'none', opacity: 1, transformOrigin: o}]),
+      fromMonth ? anim(board, [{opacity: 1}, {opacity: 0}], {duration: DURATION * .55}) : anim(yearLayer, [{transform: 'none', opacity: 1, transformOrigin: o}, {transform: `scale(${s})`, opacity: 0, transformOrigin: o}]),
     ]);
     yearLayer.hidden = true; board.style.visibility = 'hidden';
     busy = false;
   }
   async function toMonth(y, m, day) {
     if (busy) return; busy = true;
-    const source = level === 'year' ? yearLayer.querySelector(`[data-mini="${y}-${m}"]`) : null;
-    const origin = originOf(source, view), s = scaleFor(source, view);
-    goTo(y, m, day); board.style.visibility = '';
-    level = 'month'; head();
+    const source = !yearLayer.hidden ? yearLayer.querySelector(`[data-mini="${y}-${m}"]`) : null;
+    const o = origin(source), s = scaleTo(source);
+    // Build the board first while it is still covered, then animate on the next frames.
+    goTo(y, m, day); level = 'month'; head();
+    board.style.visibility = '';
+    await frame();
+    const layer = !yearLayer.hidden ? yearLayer : yearsLayer;
     await Promise.all([
-      !yearLayer.hidden ? anim(yearLayer, [{transform: 'none', opacity: 1, transformOrigin: origin}, {transform: `scale(${s})`, opacity: 0, transformOrigin: origin}]) : null,
-      !yearsLayer.hidden ? anim(yearsLayer, [{opacity: 1}, {opacity: 0}]) : null,
-      anim(view.querySelector('.zoom-head'), [{opacity: 1}, {opacity: 0}], {duration: DURATION * .6}),
-      anim(board, [{transform: 'scale(.55)', opacity: 0}, {transform: 'none', opacity: 1}], {delay: DURATION * .12}),
+      anim(layer, [{transform: 'none', opacity: 1, transformOrigin: o}, {transform: `scale(${s})`, opacity: 0, transformOrigin: o}]),
+      anim(view.querySelector('.zoom-head'), [{opacity: 1}, {opacity: 0}], {duration: DURATION * .5}),
+      anim(board, [{opacity: 0}, {opacity: 1}], {duration: DURATION * .7, delay: DURATION * .25, easing: 'ease-out'}),
     ]);
     view.hidden = true; yearLayer.hidden = true; yearsLayer.hidden = true;
     busy = false;
   }
   async function slide(direction) {
-    if (busy) return;
+    if (busy) return; busy = true;
     const layer = level === 'year' ? yearLayer : yearsLayer, step = level === 'year' ? 1 : 6;
-    await anim(layer, [{transform: 'none', opacity: 1}, {transform: `translateX(${-direction * 40}px)`, opacity: 0}], {duration: 160, easing: 'ease-in'});
+    await anim(layer, [{transform: 'none', opacity: 1}, {transform: `translateX(${-direction * 40}px)`, opacity: 0}], {duration: 150, easing: 'ease-in'});
     zoomYear += direction * step;
     level === 'year' ? drawYear(zoomYear) : drawYears(zoomYear); head();
     await anim(layer, [{transform: `translateX(${direction * 40}px)`, opacity: 0}, {transform: 'none', opacity: 1}], {duration: 220});
+    busy = false;
   }
 
   const zoomOut = () => level === 'month' ? toYear(getCenter().y, getCenter()) : level === 'year' ? toYears(zoomYear) : null;
+  const monthFor = y => { const c = getCenter(), now = new Date(); return c.y === y ? c.m : now.getFullYear() === y ? now.getMonth() : 0; };
   function zoomIn() {
     if (level === 'years') return toYear(zoomYear);
-    if (level === 'year') {
-      const c = getCenter(), now = new Date();
-      const m = c.y === zoomYear ? c.m : now.getFullYear() === zoomYear ? now.getMonth() : 0;
-      return toMonth(zoomYear, m);
-    }
+    if (level === 'year') return toMonth(zoomYear, monthFor(zoomYear));
   }
   function setLevel(next) {
     if (next === level) return;
-    if (next === 'month') { const c = getCenter(), now = new Date(); return toMonth(zoomYear, c.y === zoomYear ? c.m : now.getFullYear() === zoomYear ? now.getMonth() : 0); }
+    if (next === 'month') return toMonth(zoomYear, monthFor(zoomYear));
     if (next === 'year') return level === 'month' ? toYear(getCenter().y, getCenter()) : toYear(zoomYear);
-    if (next === 'years') return level === 'month' ? (zoomYear = getCenter().y, toYears(zoomYear)) : toYears(zoomYear);
+    if (next === 'years') return toYears(level === 'month' ? getCenter().y : zoomYear);
+  }
+  function setYear(y) {
+    if (level === 'month' || y === zoomYear || busy) return;
+    const direction = Math.sign(y - zoomYear); zoomYear = level === 'years' ? y - direction * 6 : y - direction; slide(direction);
   }
 
   // ---- clicks ----
@@ -135,7 +178,6 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture}) {
     if (year) return toYear(Number(year.dataset.goYear));
     if (e.target.closest('[data-zoom-prev]')) slide(-1);
     if (e.target.closest('[data-zoom-next]')) slide(1);
-    if (e.target.closest('[data-zoom-today]')) { const y = new Date().getFullYear(); if (y !== zoomYear) { zoomYear = y; level === 'year' ? drawYear(y) : drawYears(y); head(); } }
   });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-view-switch] [data-level]');
@@ -181,5 +223,9 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture}) {
     level = 'month'; view.hidden = true; yearLayer.hidden = true; yearsLayer.hidden = true; board.style.visibility = ''; head();
   }
   head();
-  return {get level() { return level; }, setLevel, zoomOut, zoomIn, reset, refresh() { if (level === 'year') drawYear(zoomYear); }};
+  return {
+    get level() { return level; }, setLevel, zoomOut, zoomIn, reset, setYear,
+    toMonth: (y, m) => level === 'month' ? false : (toMonth(y, m), true),
+    refresh() { if (level === 'year') drawYear(zoomYear); if (level === 'years') paintCanvases(); },
+  };
 }

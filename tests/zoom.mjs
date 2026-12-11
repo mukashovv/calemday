@@ -6,9 +6,9 @@ const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('
 const now=new Date(),y=now.getFullYear();
 // Trackpad pinch-in arrives as ctrl+wheel with positive deltaY.
 const pinch=async dy=>{await page.mouse.move(700,500);await page.keyboard.down('Control');for(let i=0;i<6;i++)await page.mouse.wheel(0,dy);await page.keyboard.up('Control');await page.waitForTimeout(800);};
-await pinch(15);assert.equal(await page.locator('body').getAttribute('data-zoom'),'year');assert.equal(await page.locator('#zoom-title').textContent(),String(y));assert.equal(await page.locator('#year-layer .mini-month').count(),12);assert.equal(await page.locator('#year-layer .mini-day.today').count()>=1,true);
+const sw0=await page.locator('.toolbar .view-switch').boundingBox();await pinch(15);assert.equal(await page.locator('body').getAttribute('data-zoom'),'year');assert.ok(await page.locator('.toolbar').isVisible());assert.deepEqual(await page.locator('.toolbar .view-switch').boundingBox(),sw0);assert.ok((await page.locator('#zoom-view').boundingBox()).y>=(await page.locator('.toolbar').boundingBox()).y+(await page.locator('.toolbar').boundingBox()).height-1);assert.equal(await page.locator('#zoom-title').textContent(),String(y));assert.equal(await page.locator('#year-layer .mini-month').count(),12);assert.equal(await page.locator('#year-layer .mini-day.today').count()>=1,true);
 if(shots)await page.screenshot({path:`${shots}/year-${theme}.png`});
-await pinch(15);assert.equal(await page.locator('body').getAttribute('data-zoom'),'years');assert.equal(await page.locator('.year-card').count(),6);
+await pinch(15);assert.equal(await page.locator('body').getAttribute('data-zoom'),'years');assert.equal(await page.locator('.year-card').count(),6);assert.ok(await page.locator('#years-layer *').count()<40);assert.deepEqual(await page.locator('.toolbar .view-switch').boundingBox(),sw0);
 if(shots)await page.screenshot({path:`${shots}/years-${theme}.png`});
 await page.locator(`[data-go-year="${y+1}"]`).click();await page.waitForTimeout(700);assert.equal(await page.locator('#zoom-title').textContent(),String(y+1));
 const day=`${y+1}-03-17`;await page.locator(`#year-layer [data-mini="${y+1}-2"] [data-day="${day}"]`).first().click();await page.waitForTimeout(800);

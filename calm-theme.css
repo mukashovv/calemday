@@ -61,3 +61,4 @@ form input:not([type=hidden]),form select,textarea,#display-name{border-color:#d
 .login-panel{background:#fff;border:1px solid var(--rule);border-radius:22px;padding:34px 30px;box-shadow:0 20px 60px #161c2c12}
 .secondary{border-color:var(--rule)}
 .account-open #account-open{border-top-color:var(--navy);color:var(--navy)}
+.tag,.tag:hover{color:var(--tint-ink,#232a3d)}
