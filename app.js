@@ -7,6 +7,7 @@ import {mountPrefs} from './prefs.js';
 import {mountTimePicker} from './time-wheel.js';
 import {mountDatePicker} from './date-pick.js';
 import {mountZoom} from './zoom.js';
+import {readCalendarFile,parseICS,toCalemday,withoutDuplicates} from './ics.js';
 const $=s=>document.querySelector(s), today=()=>new Date();
 let year=today().getFullYear(),month=today().getMonth(),events=[],user=null,selectedDate=key(today()),busy=false;
 let centerMonth={y:year,m:month},zoom,datePicker;
@@ -84,6 +85,12 @@ async function accountExtras(){const plan=$('#account-plan'),move=$('#import-loc
  let local=[];try{local=store.localEvents();}catch{}if(local.length){move.textContent=t('Перенести в аккаунт события с этого устройства')+` (${local.length})`;move.hidden=false;}
  try{const bundle=await store.hasBundle();plan.textContent=bundle?'Calemday + SuperTable':'Calemday';plan.classList.toggle('bundle',bundle);plan.hidden=false;}catch{}}
 $('#import-local').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{const n=await store.importLocal(user);await reload();notice(t('Перенесено событий:')+' '+n);b.hidden=true;}catch(error){notice(error.message);}finally{b.disabled=false;}};
+// Google Calendar import from an .ics file or the .zip Google exports.
+let pendingImport=[];
+$('#ics-file').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const texts=await readCalendarFile(file);const parsed=toCalemday(texts.flatMap(parseICS));if(!parsed.events.length){notice(t('В файле не найдено событий.'));return;}const fresh=withoutDuplicates(parsed.events,events);pendingImport=fresh;showImport(parsed,fresh);}catch(error){notice(error?.message||t('Не удалось прочитать файл.'));}};
+function showImport(parsed,fresh){$('#import-new').textContent=fresh.length;$('#import-dupes').textContent=parsed.events.length-fresh.length;$('#import-skipped').textContent=parsed.skipped;const list=[...fresh].sort((a,b)=>a.date.localeCompare(b.date)||(a.start_time||'').localeCompare(b.start_time||''));$('#import-list').innerHTML=list.slice(0,8).map(e=>`<li><span>${esc(parse(e.date).toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric'}))}${e.start_time?' · '+esc(e.start_time):''}</span><b>${esc(e.title)}</b>${e.repeat!=='none'?`<em>${t('повтор')}</em>`:''}</li>`).join('')+(list.length>8?`<li class="more">${t('и ещё')} ${list.length-8}</li>`:'');$('#import-note').textContent=[user?t('События сохранятся в вашем облачном календаре.'):t('События сохранятся в этом браузере.'),parsed.simplified?t('Повторы со сложным правилом добавлены одним днём:')+' '+parsed.simplified+'.':''].filter(Boolean).join(' ');$('#import-error').textContent='';$('#import-confirm').disabled=!fresh.length;$('#import-confirm').textContent=fresh.length?t('Импортировать')+' '+fresh.length:t('Нечего импортировать');$('#import-dialog').showModal();}
+document.querySelectorAll('[data-close-import]').forEach(b=>b.onclick=()=>$('#import-dialog').close());
+$('#import-confirm').onclick=async()=>{const b=$('#import-confirm');b.disabled=true;$('#import-error').textContent='';try{const colors=['amber','rose','blue','lilac'];const rows=pendingImport.map((e,i)=>({...e,id:crypto.randomUUID(),color:colors[i%4]})).filter(e=>{try{validate(e);return true;}catch{return false;}});const n=await store.saveMany(rows,events,user);await reload();$('#import-dialog').close();notice(t('Импортировано событий:')+' '+n);account();}catch(error){$('#import-error').textContent=t(error.message);b.disabled=false;}};
 $('#account-open').onclick=account;$('#save-name').onclick=()=>{try{localStorage.setItem('calemday.name',$('#display-name').value.trim());notice(t('Имя сохранено на этом устройстве'));account();}catch{notice(t('Не удалось сохранить имя'));}};
 $('#export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(events,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='calemday-events.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 // Full-page sign-in at #login, styled after SuperTable's login screen; same Supabase email/password.

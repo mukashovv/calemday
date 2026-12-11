@@ -38,6 +38,14 @@ export async function remove(id,events,user) {
   if(!user){localStorage.setItem(localKey,JSON.stringify(events.filter(e=>e.id!==id)));return;}
   const {error}=await (await api()).from('events').delete().eq('id',id).eq('user_id',user.id);if(error)throw cloudError(error);
 }
+// Saves many new events at once (calendar import): one request per 500 rows in the cloud.
+export async function saveMany(rows,events,user) {
+  if(!rows.length)return 0;
+  if(!user){localStorage.setItem(localKey,JSON.stringify(events.concat(rows)));return rows.length;}
+  if(!cloudEnabled) throw Error('Облачное хранение ещё не подключено.');
+  for(let i=0;i<rows.length;i+=500){const {error}=await (await api()).from('events').insert(rows.slice(i,i+500).map(e=>({...fields(e),user_id:user.id})));if(error)throw cloudError(error);}
+  return rows.length;
+}
 // Copies events kept in this browser into the account, then clears the local copy.
 export async function importLocal(user) {
   const rows=localEvents();if(!rows.length)return 0;
