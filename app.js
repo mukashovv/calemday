@@ -30,7 +30,7 @@ function render(){
     }
     return `<section class="month ${m===month?'selected':''}" data-month-column="${m}" aria-label="${name} ${columnYear}"><h2>${name}${columnYear!==year?' · '+columnYear:''}</h2>${rows}</section>`;
   }).join('');
-  $('#board').scrollLeft=previousScroll;requestAnimationFrame(updateWeekdays);
+  $('#board').scrollLeft=previousScroll;requestAnimationFrame(()=>{updateWeekdays();markFullDays();});
   const tasks=onDate(key(today())).map(e=>(e.start_time?e.start_time.slice(0,5)+' ':'')+e.title).join(' · ')||t('День открыт для новых планов');
   if($('#today-tasks').textContent!==tasks){$('#today-tasks').textContent=tasks;$('#today-tasks').classList.remove('typing');void $('#today-tasks').offsetWidth;$('#today-tasks').classList.add('typing');}
   const nearest=Math.max(-24,Math.min(35,(today().getFullYear()-year)*12+today().getMonth()));
@@ -43,6 +43,9 @@ async function reload(){events=await store.load(user);render();zoom?.refresh();}
 function move(m){zoom?.reset();month=Math.max(-24,Math.min(35,m));render();scrollToMonth();}
 function scrollToMonth(){const column=$('[data-month-column="'+month+'"]');if(column){const board=$('#board');board.scrollLeft=column.offsetLeft-44-(board.clientWidth-44-column.getBoundingClientRect().width)/2;updateWeekdays();}}
 window.addEventListener('resize',scrollToMonth);
+// The "+" button appears only in cells whose chips leave no free space to click.
+function markFullDays(){const rows=[...document.querySelectorAll('#board .day[data-date]')].filter(d=>d.querySelector('.tags').firstElementChild);const full=rows.map(day=>{const tags=day.querySelector('.tags'),box=tags.getBoundingClientRect(),last=tags.lastElementChild.getBoundingClientRect();return tags.scrollHeight>tags.clientHeight+1||last.bottom>box.bottom+1||box.right-last.right<48;});document.querySelectorAll('#board .day.full').forEach(d=>d.classList.remove('full'));rows.forEach((d,i)=>{if(full[i])d.classList.add('full');});}
+let fullTimer;window.addEventListener('resize',()=>{clearTimeout(fullTimer);fullTimer=setTimeout(markFullDays,150);});
 function goToMonth(y,m,day){const same=y===year;year=y;month=m;if(![...$('#year').options].some(o=>Number(o.value)===year))$('#year').add(new Option(year,year));if(same){$('#year').value=year;document.querySelectorAll('.month.selected').forEach(c=>c.classList.remove('selected'));$(`[data-month-column="${m}"]`)?.classList.add('selected');}else render();scrollToMonth();if(day){const row=$(`[data-month-column="${m}"] [data-date="${day}"]`);if(row){row.classList.remove('flash');void row.offsetWidth;row.classList.add('flash');}}}
 function markedDays(y){const out=new Set();if(!events.length)return out;for(let d=new Date(y,0,1,12);d.getFullYear()===y;d.setDate(d.getDate()+1)){const k=key(d);if(events.some(e=>occurs(e,k)))out.add(k);}return out;}
 function resetForm(date=selectedDate){const f=$('#event-form');f.reset();f.elements.id.value='';f.elements.start_time.value='';f.elements.end_time.value='';f.elements.until.value='';datePicker?.close();f.elements.date.value=date;$('#event-heading').textContent=t('Новое событие');$('#delete-event').hidden=true;$('#event-error').textContent='';$('#all-day').checked=true;allDayChanged();repeatChanged();}

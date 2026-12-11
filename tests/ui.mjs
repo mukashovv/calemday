@@ -6,7 +6,7 @@ const page=await open('ru','calm');const d=new Date();d.setDate(15);const date=d
 await page.evaluate(date=>{localStorage.setItem('calemday.events.v1',JSON.stringify(Array.from({length:9},(_,i)=>({id:crypto.randomUUID(),title:'Длинная задача номер '+i,date,start_time:null,end_time:null,repeat:'none',until:null,notes:'',color:'blue'}))));},date);
 await page.reload();await page.locator('.month.selected').waitFor();
 const row=page.locator(`.month.selected [data-date="${date}"]`);await row.hover();const plus=row.locator('.day-add');await page.waitForTimeout(250);
-assert.equal(await plus.evaluate(b=>getComputedStyle(b).opacity),'1');
+assert.equal(await plus.evaluate(b=>getComputedStyle(b).opacity),'1');const quiet=page.locator('.month.selected [data-date]:not(.full)').nth(2);await quiet.hover();await page.waitForTimeout(250);assert.equal(await quiet.locator('.day-add').evaluate(b=>getComputedStyle(b).opacity),'0');await row.hover();await page.waitForTimeout(250);
 if(shots)await page.screenshot({path:shots+'/plus.png',clip:await row.boundingBox().then(b=>({x:b.x-20,y:b.y-30,width:b.width+40,height:b.height+60}))});
 await plus.click();await page.locator('#event-dialog[open]').waitFor();
 assert.equal(await page.locator('#event-form [name=id]').inputValue(),'');assert.equal(await page.locator('#event-form [name=date]').inputValue(),date);
@@ -38,12 +38,12 @@ await page.locator('#display-name').fill('Жану Мукаш');await page.locat
 if(shots)await page.screenshot({path:shots+'/account-calm.png',fullPage:true});
 assert.deepEqual(page.errors,[]);await page.close();
 // Every theme in English: no Cyrillic left in the dialog or the profile.
-for(const theme of ['calm','green','light','dark']){const p=await open('en',theme);await p.locator('.month.selected [data-date]').nth(3).hover();await p.locator('.month.selected [data-date]').nth(3).locator('.day-add').click();await p.locator('#event-dialog[open]').waitFor();
+for(const theme of ['calm','green','light','dark']){const p=await open('en',theme);await p.locator('.month.selected [data-date]').nth(3).click();await p.locator('#event-dialog[open]').waitFor();
  await p.locator('.switch').click();await p.locator('#time-pop').waitFor();await p.waitForTimeout(300);const dlg=await p.locator('#event-dialog').innerText();assert.ok(!/[а-яё]/i.test(dlg),theme+' dialog: '+dlg);if(shots)await p.locator('#event-dialog').screenshot({path:`${shots}/dialog-${theme}-en.png`});
  await p.locator('#event-dialog [data-close]').click();await p.locator('#account-open').click();await p.locator('#account-view').waitFor({state:'visible'});const acc=await p.locator('#account-view').innerText();assert.ok(!/[а-яё]/i.test(acc),theme+' account: '+acc);
  if(shots)await p.screenshot({path:`${shots}/account-${theme}-en.png`,fullPage:true});assert.deepEqual(p.errors,[]);await p.close();}
 // Mobile sheet.
 const m=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await m.addInitScript(()=>{try{sessionStorage.setItem('calemday.guest','1');localStorage.setItem('calemday.lang','ru');}catch{}});await m.goto('http://127.0.0.1:4173/');await m.locator('.month.selected').waitFor();
-await m.locator('.month.selected [data-date]').nth(4).locator('.day-add').tap();await m.locator('#event-dialog[open]').waitFor();assert.ok(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if(shots)await m.screenshot({path:shots+'/dialog-mobile.png'});
+await m.locator('.month.selected [data-date]').nth(4).tap();await m.locator('#event-dialog[open]').waitFor();assert.ok(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if(shots)await m.screenshot({path:shots+'/dialog-mobile.png'});
 await m.locator('#event-dialog [data-close]').click();await m.locator('#account-open').click();await m.locator('#account-view').waitFor({state:'visible'});if(shots)await m.screenshot({path:shots+'/account-mobile.png'});
 await browser.close();console.log('ui PASS');

@@ -227,10 +227,10 @@ footer .footer-theme{margin-left:auto;padding-right:8px;display:flex;align-items
 :root{--panel:#fff}
 .day{position:relative}
 .day .day-add{-webkit-tap-highlight-color:transparent;position:absolute;top:1px;right:1px;bottom:1px;width:30px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;border:0;border-left:1px solid var(--rule);border-radius:0;background:var(--wash);color:#111;font-size:1.05rem;font-weight:500;line-height:1;opacity:0;pointer-events:none;transition:opacity .12s ease}
-.day:hover .day-add,.day:focus-within .day-add{opacity:1;pointer-events:auto}
+.day.full:hover .day-add,.day.full:focus-within .day-add{opacity:1;pointer-events:auto}
 .day .day-add:hover{background:var(--lavender);color:#000}
 .day.unavailable .day-add{display:none}
-@media(hover:none){.day .day-add{opacity:1;pointer-events:auto;width:26px}}
+@media(hover:none){.day.full .day-add{opacity:1;pointer-events:auto;width:26px}}
 
 /* Event dialog as a modern sheet. */
 dialog.event-sheet{width:min(560px,94vw);padding:0;border-radius:22px;overflow:auto}
