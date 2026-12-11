@@ -38,3 +38,9 @@ form input:not([type=hidden]),form select,textarea,#display-name,#auth-form inpu
 .error{color:#ff9b8f}
 #month-menu-toggle{background:#161b27}
 .account-open #account-open{background:#161b27;border-top-color:var(--ink);color:var(--ink)}
+:root{--panel:#161b27}
+.day .day-add{color:var(--ink)}.day .day-add:hover{color:#fff}
+.badge{background:#ffffff12}.avatar{box-shadow:0 0 0 5px #ffffff14}
+.event-sheet .sheet-title{background:transparent}
+.event-sheet .pill-field input{background:transparent}
+.switch-ui::after{background:#e9ecf5}

@@ -20,6 +20,9 @@ export const lang=globalThis.document?current():'ru';
 export const locale=lang==='ru'?'ru-RU':'en-GB';
 const EN={
  'Calemday — место для ваших дней':'Calemday — a place for your days','Calemday — календарь':'Calemday — calendar','Calemday — вернуться в календарь':'Calemday — back to the calendar',
+ 'Добавить событие':'Add event','В этот день':'On this day','Когда':'When','Весь день':'All day','Сегодня':'Today','Завтра':'Tomorrow','Без повтора':'Never','Каждый год':'Every year','Повторять до':'Repeat until','Детали, адрес, ссылка…':'Details, address, link…',
+ 'Профиль':'Profile','Оформление':'Appearance','Данные':'Data','Безопасность':'Security','Гость':'Guest','Событий':'Events','В этом месяце':'This month','Повторяются':'Repeating','Облако':'Cloud','Этот браузер':'This browser','Часовой пояс:':'Time zone:','. События используют местные дату и время.':'. Events use local date and time.',
+ 'Сохраните копию событий или перенесите их с этого устройства в аккаунт.':'Keep a copy of your events or move them from this device to your account.','Почта и пароль общие с SuperTable и меняются там.':'Your email and password are shared with SuperTable and are changed there.',
  'Возможности':'Features','Тарифы':'Plans','Войти':'Sign in','Вход':'Sign in','Входим…':'Signing in…','Аккаунт':'Account','Мой аккаунт':'My account','Назад':'Back','Закрыть':'Close',
  'Планируйте дни':'Plan your days','с':'with','цветом':'color','и ясностью':'and clarity',
  'Задачи, события и цели в простом и красивом календаре. Вход с аккаунтом SuperTable.':'Tasks, events and goals in a simple, beautiful calendar. Sign in with your SuperTable account.',
