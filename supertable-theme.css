@@ -226,7 +226,7 @@ footer .footer-theme{margin-left:auto;padding-right:8px;display:flex;align-items
 /* Day "+" mini button: appears at the end of a row on hover. */
 :root{--panel:#fff}
 .day{position:relative}
-.day .day-add{-webkit-tap-highlight-color:transparent;position:absolute;top:0;right:0;bottom:0;width:30px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;border:0;border-left:1px solid var(--rule);border-radius:0;background:var(--wash);color:#111;font-size:1.05rem;font-weight:500;line-height:1;opacity:0;pointer-events:none;transition:opacity .12s ease}
+.day .day-add{-webkit-tap-highlight-color:transparent;position:absolute;top:1px;right:1px;bottom:1px;width:30px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;border:0;border-left:1px solid var(--rule);border-radius:0;background:var(--wash);color:#111;font-size:1.05rem;font-weight:500;line-height:1;opacity:0;pointer-events:none;transition:opacity .12s ease}
 .day:hover .day-add,.day:focus-within .day-add{opacity:1;pointer-events:auto}
 .day .day-add:hover{background:var(--lavender);color:#000}
 .day.unavailable .day-add{display:none}
@@ -318,3 +318,28 @@ dialog.event-sheet{width:min(560px,94vw);padding:0;border-radius:22px;overflow:a
 #account-view .profile-section-title{margin:34px 0 14px;font-size:1.3rem;font-weight:600;letter-spacing:-.02em}
 @media(max-width:740px){.profile-hero{flex-wrap:wrap;gap:16px;padding:20px}.avatar{width:64px;height:64px;font-size:1.4rem}#account-view .profile-id h1{font-size:1.5rem}.profile-hero>button{width:100%}.profile-stats{gap:8px}.profile-stats>div{padding:14px}.profile-stats strong{font-size:1.4rem}.profile-grid{grid-template-columns:1fr}}
 .event-sheet .pill-field input::-webkit-calendar-picker-indicator{display:none}
+
+/* Time chips and the wheel picker. */
+.event-sheet .time-chip{display:inline-flex;align-items:center;gap:8px;height:44px;min-height:0;padding:0 16px;border:1px solid var(--rule);border-radius:12px;background:var(--wash);font-size:1.05rem;font-weight:550;font-variant-numeric:tabular-nums;color:var(--ink)}
+.event-sheet .time-chip:hover{border-color:var(--accent);background:var(--wash)}
+.event-sheet .time-chip.empty span{font-size:.9rem;font-weight:450;color:var(--soft)}
+.event-sheet .time-chip.editing{border-color:var(--accent);background:var(--panel);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.event-sheet .time-chip:disabled{opacity:1;cursor:default}
+.time-pop{margin:2px 0 4px;padding:12px 14px 14px;border:1px solid var(--rule);border-radius:16px;background:var(--wash)}
+.time-pop-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+#time-pop-label{font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.event-sheet #time-done{min-height:32px;padding:4px 10px;font-weight:600;color:var(--accent)}
+.wheels{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;height:200px;-webkit-mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent)}
+.wheel-band{position:absolute;top:80px;left:50%;width:200px;height:40px;transform:translateX(-50%);border:1px solid var(--rule);border-radius:11px;background:var(--panel)}
+.wheel{position:relative;z-index:1;width:74px;height:200px;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;cursor:grab;outline:none;touch-action:pan-y}
+.wheel::-webkit-scrollbar{display:none}
+.wheel.dragging{scroll-snap-type:none;cursor:grabbing}
+.wheel-pad{height:80px}
+.wheel-item{height:40px;line-height:40px;text-align:center;scroll-snap-align:center;font-size:1.35rem;font-variant-numeric:tabular-nums;color:var(--soft);user-select:none;-webkit-user-select:none;transition:color .12s}
+.wheel-item.active{font-weight:600;color:var(--ink)}
+.wheel:focus-visible .wheel-item.active{color:var(--accent)}
+.wheel-colon{position:relative;z-index:1;font-size:1.35rem;font-weight:600;color:var(--ink)}
+.time-presets{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
+.event-sheet .time-presets button{min-height:34px;padding:6px 13px;border:1px solid var(--rule);border-radius:999px;background:var(--panel);font-size:.85rem;font-variant-numeric:tabular-nums;color:var(--ink)}
+.event-sheet .time-presets button:hover{border-color:var(--accent);background:var(--panel)}
+@media(max-width:740px){.time-row .time-chip{flex:1;justify-content:center}}
