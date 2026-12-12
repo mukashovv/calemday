@@ -3,7 +3,7 @@ body.landing-open{height:auto;min-height:100dvh;display:block;background:var(--p
 body.landing-open>header,body.landing-open>main,body.landing-open>footer,body.landing-open>#account-view,body.landing-open>#login-view{display:none!important}
 #landing-view{color:var(--ink);background:var(--page)}
 #landing-view a{color:inherit}
-.landing-nav{position:relative;max-width:1240px;margin:auto;display:flex;align-items:center;justify-content:center;padding:22px clamp(20px,4.2vw,56px) 0;min-height:84px}
+.landing-nav{position:relative;max-width:1080px;margin:auto;display:flex;align-items:center;justify-content:center;padding:22px clamp(20px,4.2vw,56px) 0;min-height:84px}
 .landing-brand{display:inline-flex;border-radius:8px}.landing-brand img{height:46px;width:auto}
 .landing-nav-links{position:absolute;right:clamp(20px,4.2vw,56px);top:calc(50% + 11px);transform:translateY(-50%);display:flex;align-items:center;gap:clamp(12px,2vw,24px);font-size:.92rem}
 /* Section links on the left mirror EN and Sign in on the right: same edge padding and centre line. */
@@ -58,3 +58,14 @@ body.landing-open>header,body.landing-open>main,body.landing-open>footer,body.la
 }
 @media(max-width:560px){.feature-grid,.landing-plans{grid-template-columns:1fr}.landing-cta{width:100%;justify-content:center}}
 @media(prefers-reduced-motion:no-preference){.landing-cta{transition:transform .2s,background .2s}}
+
+/* Plan cards: lifted off the background, the whole card is clickable. */
+.landing-plans article{display:flex;flex-direction:column;cursor:pointer;box-shadow:0 2px 4px #161c2c0d,0 18px 44px #161c2c17;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.landing-plans article:hover{transform:translateY(-4px);border-color:var(--accent,#6b5bd6);box-shadow:0 4px 8px #161c2c12,0 26px 60px #161c2c24}
+.landing-plans article ul{flex:1;align-content:start}
+.landing-plans .plan-featured{box-shadow:0 2px 4px #161c2c12,0 22px 54px #4a3fb02e}
+.plan-cta{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:20px;border:1px solid var(--rule);border-radius:12px;background:var(--wash,#f5f7fb);color:var(--ink);font:inherit;font-weight:600;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s}
+.plan-cta:hover{background:var(--lavender,#e6e1fb);border-color:transparent}
+.plan-cta.primary-cta{background:var(--ink);color:var(--page,#fff);border-color:var(--ink)}
+.plan-cta.primary-cta:hover{background:var(--soft);border-color:var(--soft)}
+.landing-plans .tier-saving{align-self:flex-start;margin-left:0}

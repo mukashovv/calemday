@@ -109,6 +109,7 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture, acc
       await Promise.all([
         anim(yearLayer, [{transform: `scale(${s})`, opacity: 0, transformOrigin: o}, {transform: 'none', opacity: 1, transformOrigin: o}]),
         anim(board, [{transform: 'none', opacity: 1, transformOrigin: bo}, {transform: `scale(${1 / s})`, opacity: 0, transformOrigin: bo}], {duration: DURATION * .8}),
+        anim(view.querySelector('.zoom-head'), [{transform: 'translateY(-120%)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: DURATION * .8}),
       ]);
       view.classList.remove('see-through');
     } else if (prev === 'years') {
@@ -148,7 +149,8 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture, acc
     const layer = !yearLayer.hidden ? yearLayer : yearsLayer;
     await Promise.all([
       anim(layer, [{transform: 'none', opacity: 1, transformOrigin: o}, {transform: `scale(${s})`, opacity: 0, transformOrigin: o}]),
-      anim(view.querySelector('.zoom-head'), [{opacity: 1}, {opacity: 0}], {duration: DURATION * .45}),
+      // The year title and its arrows slide up and tuck under the toolbar.
+      anim(view.querySelector('.zoom-head'), [{transform: 'none', opacity: 1}, {transform: 'translateY(-120%)', opacity: 0}], {duration: DURATION * .8}),
       anim(board, [{transform: `scale(${1 / s})`, opacity: 0, transformOrigin: bo}, {transform: 'none', opacity: 1, transformOrigin: bo}]),
     ]);
     view.hidden = true; view.classList.remove('see-through'); yearLayer.hidden = true; yearsLayer.hidden = true;

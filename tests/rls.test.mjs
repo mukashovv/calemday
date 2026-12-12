@@ -1,7 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {PGlite} from '@electric-sql/pglite';import {readFile,readdir} from 'node:fs/promises';
 const A='11111111-1111-1111-1111-111111111111',B='22222222-2222-2222-2222-222222222222';
 async function database(){
- const db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;insert into auth.users values ('${A}'),('${B}');`);
+ const db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,deleted_at timestamptz);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;insert into auth.users(id) values ('${A}'),('${B}');`);
  // Minimal stand-in for SuperTable's tables and helpers (they live in the SuperTable repo).
  await db.exec(`create schema st_private;create table st_private.accounts(owner uuid primary key,paid boolean not null default false,paid_until timestamptz,access_notice_pending boolean default false);
   create table st_private.records(owner uuid,kind text,key text,rev int,data jsonb,primary key(owner,kind,key));
@@ -68,4 +68,12 @@ test('Calemday plans: Finik orders, half-year renewals, bundle extends SuperTabl
  await as(db,B);assert.deepEqual((await db.query('select calemday.supertable_debts() as d')).rows[0].d,[]);
  await assert.rejects(db.query(`select public.calemday_finik_order('${B}','calemday')`));
  try{await db.exec(`update calemday.entitlements set plan='bundle'`);}catch{}assert.equal((await plan(B)).plan,'calemday','a user cannot upgrade themselves');
+});
+
+test('the owner account gets Calemday + SuperTable with no end date',async()=>{
+ const db=new PGlite();const O='33333333-3333-3333-3333-333333333333';
+ await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,deleted_at timestamptz);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;insert into auth.users values ('${O}','GrowFinansy@gmail.com',now(),null);
+  create schema st_private;create table st_private.accounts(owner uuid primary key,paid boolean,paid_until timestamptz,access_notice_pending boolean);create table st_private.records(owner uuid,kind text,key text,rev int,data jsonb);create function st_private.regional_access_until(u uuid) returns timestamptz language sql as $f$ select null::timestamptz $f$;create function st_private.trial_until(u uuid) returns timestamptz language sql as $f$ select null::timestamptz $f$;`);
+ for(const f of (await readdir(new URL('../supabase/migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort())await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));
+ await as(db,O);const p=(await db.query('select calemday.my_plan() as p')).rows[0].p;assert.equal(p.plan,'bundle');assert.equal(p.valid_until,null);
 });

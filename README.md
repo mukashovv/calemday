@@ -58,6 +58,8 @@ Supabase SDK закреплён на 2.49.8, как в SuperTable. Доступ 
 - Calemday + SuperTable, 2 300 сом за год (выгода 2 087 сом: 2 × 1 194 + 1 999 за год SuperTable − 2 300): 8 тем, все виды, заказы и регулярные платежи из SuperTable в календаре; продлевает доступ к SuperTable на год.
 Каждая оплата добавляет свой срок к оставшемуся. Цены задаются в `calemday.finik_orders` и в `plan.js`.
 
+Владелец (growfinansy@gmail.com) получает тариф Calemday + SuperTable без срока: выполнить `supabase/migrations/20261213130000_owner_lifetime.sql` (можно повторно).
+
 Включение (один раз, после проверки):
 1. Supabase → SQL Editor: выполнить `supabase/migrations/20261213120000_calemday_finik.sql`.
 2. Развернуть функции из этой папки (секреты FINIK_* уже заданы в проекте для SuperTable):

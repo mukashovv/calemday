@@ -108,9 +108,9 @@ async function refreshPlan(){if(!user)return;try{const p=await store.myPlan();se
  const want=plan()==='bundle';if(!want&&stDebts.length){stDebts=[];stCache.clear();render();zoom?.refresh();}
  if(want){try{stDebts=await store.supertableDebts();stCache.clear();render();zoom?.refresh();}catch{}}}
 function paintPlans(){const box=$('#plan-options'),status=$('#plan-status'),cur=plan(),until=planUntil();$('#plan-error').textContent='';
- status.textContent=!user?t('Войдите, чтобы оплатить тариф.'):cur==='free'?t('Сейчас у вас бесплатный тариф.'):t('Ваш тариф:')+' '+t(TIER_INFO[cur].name)+(until?', '+t('активен до')+' '+fmtDate(until)+'.':'.');
+ status.textContent=!user?t('Войдите, чтобы оплатить тариф.'):cur==='free'?t('Сейчас у вас бесплатный тариф.'):t('Ваш тариф:')+' '+t(TIER_INFO[cur].name)+(until?', '+t('активен до')+' '+fmtDate(until)+'.':', '+t('без срока')+'.');
  box.innerHTML=['free','calemday','bundle'].map(id=>{const info=TIER_INFO[id],mine=id===cur,price=PRICES[id];
-  const action=id==='free'?(mine?`<span class="tier-current">${t('Ваш тариф')}</span>`:''):!user?`<button type="button" class="primary" data-login-pay>${t('Войти и оплатить')}</button>`:(cur==='bundle'&&id==='calemday')?'':`<button type="button" class="${mine||id==='bundle'?'primary':'secondary'}" data-pay-plan="${id}">${mine?(TERMS[id]===12?t('Продлить на год'):t('Продлить на полгода')):t('Оплатить')} · ${price.toLocaleString(locale)} ${t('сом')}</button>`;
+  const action=id==='free'?(mine?`<span class="tier-current">${t('Ваш тариф')}</span>`:''):!user?`<button type="button" class="primary" data-login-pay>${t('Войти и оплатить')}</button>`:(cur==='bundle'&&id==='calemday')||(cur!=='free'&&!until)?'':`<button type="button" class="${mine||id==='bundle'?'primary':'secondary'}" data-pay-plan="${id}">${mine?(TERMS[id]===12?t('Продлить на год'):t('Продлить на полгода')):t('Оплатить')} · ${price.toLocaleString(locale)} ${t('сом')}</button>`;
   return `<article class="tier${mine?' mine':''}${id==='bundle'?' featured':''}"><header><h3>${t(info.name)}</h3>${mine&&id!=='free'?`<em>${t('Ваш тариф')}</em>`:''}</header><p class="tier-price">${price?`<b>${price.toLocaleString(locale)}</b> ${t('сом')} <small>${termLabel(id)}</small>${saving(id)}`:`<b>0</b> ${t('сом')}`}</p><ul>${info.perks.map(x=>`<li>${t(x)}</li>`).join('')}</ul>${action}</article>`;}).join('');}
 async function pay(id,button){$('#plan-error').textContent='';document.querySelectorAll('[data-pay-plan]').forEach(x=>x.disabled=true);button?.classList.add('loading');try{location.assign(await store.checkout(id,lang));}catch(error){$('#plan-error').textContent=t(error.message);$('#upsell-error')&&($('#upsell-error').textContent=t(error.message));document.querySelectorAll('[data-pay-plan]').forEach(x=>x.disabled=false);button?.classList.remove('loading');}}
 // Offer card: in a dialog (themes, the daily limit) or over a blurred overview (year and 6-year views).
@@ -137,6 +137,8 @@ window.addEventListener('popstate',syncRoute);window.addEventListener('hashchang
 $('#login-open').onclick=()=>user?account():openLogin();
 $('#login-back').onclick=closeLogin;
 document.querySelectorAll('[data-login]').forEach(b=>b.onclick=openLogin);
+// The whole plan card on the landing page acts like its button.
+document.querySelectorAll('.landing-plans article').forEach(card=>card.addEventListener('click',e=>{if(!e.target.closest('.plan-cta'))card.querySelector('.plan-cta')?.click();}));
 document.querySelectorAll('[data-guest]').forEach(b=>b.onclick=()=>{try{sessionStorage.setItem(guestKey,'1');}catch{}syncRoute();scrollTo(0,0);});
 $('#login-home').onclick=e=>{e.preventDefault();closeLogin();};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#login-view').hidden)closeLogin();});

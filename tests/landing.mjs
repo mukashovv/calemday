@@ -10,7 +10,7 @@ await page.waitForTimeout(300);await page.screenshot({path:'tests/landing-deskto
 await page.locator('.landing-hero [data-login]').click();await page.locator('#login-view').waitFor();assert.ok(!(await page.locator('#landing-view').isVisible()));
 await page.locator('#login-back').click();await page.locator('#landing-view').waitFor();
 await page.locator('.landing-nav a[href="#plans"]').click();assert.ok(await page.locator('#plans').isVisible());
-await page.locator('#plans [data-login]').click();await page.locator('#login-view').waitFor();await page.keyboard.press('Escape');await page.locator('#landing-view').waitFor();
+await page.locator('#plans .plan-featured .plan-cta').click();await page.locator('#login-view').waitFor();await page.keyboard.press('Escape');await page.locator('#landing-view').waitFor();
 assert.equal(await page.locator('[data-guest]').count(),0,'no try-without-login button');await page.evaluate(()=>(sessionStorage.setItem('calemday.guest','1'),localStorage.setItem('calemday.plan','bundle')));await page.reload();await page.locator('.month.selected').waitFor();assert.ok(await page.locator('header').isVisible());assert.ok(!(await page.locator('#landing-view').isVisible()));
 assert.ok(await page.evaluate(()=>{const b=document.querySelector('#board'),m=document.querySelector('.month.selected').getBoundingClientRect();return m.left>=0&&m.right<=b.clientWidth+1;}),'current month in view');
 await page.reload();await page.locator('.month.selected').waitFor();assert.ok(!(await page.locator('#landing-view').isVisible()),'guest stays in calendar for this tab');
