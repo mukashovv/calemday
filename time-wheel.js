@@ -13,7 +13,7 @@ export function mountTimePicker(form) {
   const wheels = {h: pop.querySelector('[data-wheel=h]'), m: pop.querySelector('[data-wheel=m]')};
   const presets = pop.querySelector('#time-presets'), label = pop.querySelector('#time-pop-label');
   const input = name => form.elements[name];
-  let target = null, syncing = false;
+  let target = null, expected = null; // expected: wheel indexes we set ourselves
 
   const fill = (el, count, step) => {
     el.innerHTML = '<div class="wheel-pad"></div>' + Array.from({length: count}, (_, i) =>
@@ -45,15 +45,18 @@ export function mountTimePicker(form) {
     paint();
   }
   function fromWheels() {
-    if (syncing || !target) return;
-    setValue(target, index(wheels.h) * 60 + index(wheels.m) * STEP);
+    if (!target) return;
+    const h = index(wheels.h), m = index(wheels.m);
+    // Our own positioning must not round a stored time such as 10:32 to 10:30.
+    if (expected && expected.h === h && expected.m === m) return;
+    expected = null;
+    setValue(target, h * 60 + m * STEP);
   }
   function toWheels(smooth) {
     let m = toMin(input(target).value);
     if (m == null) m = target === 'end_time' ? clamp((toMin(input('start_time').value) ?? 9 * 60) + 60) : 9 * 60;
-    syncing = true;
-    place(wheels.h, Math.floor(m / 60), smooth); place(wheels.m, Math.round((m % 60) / STEP) % (60 / STEP), smooth);
-    setTimeout(() => { syncing = false; }, smooth ? 450 : 250);
+    expected = {h: Math.floor(m / 60), m: Math.round((m % 60) / STEP) % (60 / STEP)};
+    place(wheels.h, expected.h, smooth); place(wheels.m, expected.m, smooth);
   }
 
   function presetButtons() {

@@ -439,3 +439,24 @@ dialog.import-sheet{width:min(520px,94vw)}
 @media(max-width:740px){.import-box{flex-wrap:wrap}.import-pick{width:100%;justify-content:center}.import-body{padding:10px 18px 18px}}
 .import-sheet .sheet-weekday{display:block;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
 .import-sheet .sheet-head h2{margin:2px 0 0;font-size:1.55rem;font-weight:600;letter-spacing:-.02em}
+
+/* Plan and Finik payment on the account page. */
+.plan-panel{margin:0 0 16px;padding:24px;border:1px solid var(--rule);border-radius:22px;background:linear-gradient(135deg,var(--lavender),var(--panel) 60%)}
+.plan-head h2{margin:4px 0 6px;font-size:1.45rem;font-weight:650;letter-spacing:-.02em}
+#account-view .plan-head h2{font-size:1.45rem}
+.plan-status{margin:0;font-size:.9rem;color:var(--soft)}
+.plan-perks{display:flex;flex-wrap:wrap;gap:6px 18px;margin:16px 0 18px;padding:0;list-style:none;font-size:.88rem}
+.plan-perks li::before{content:"✓";margin-right:7px;font-weight:700;color:var(--accent)}
+.plan-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.plan-option{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:0;padding:16px;border:1px solid var(--rule);border-radius:16px;background:var(--panel);text-align:left;color:var(--ink);transition:border-color .15s,transform .15s,box-shadow .15s}
+.plan-option:hover{background:var(--panel);border-color:var(--accent);transform:translateY(-1px);box-shadow:0 8px 20px #1a1f2c12}
+.plan-option.best{border-color:var(--accent)}
+.plan-term{display:flex;align-items:center;gap:8px;font-weight:650}
+.plan-term em{padding:2px 8px;border-radius:999px;background:var(--accent);color:#fff;font-size:.68rem;font-style:normal;font-weight:600}
+.plan-option small{font-size:.78rem;color:var(--soft)}
+.plan-option b{margin-top:6px;font-size:1.35rem;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.plan-option.loading{opacity:.6}
+.plan-option:disabled{cursor:default}
+.plan-foot{margin:14px 0 0;font-size:.8rem;color:var(--soft)}
+.plan-options>.primary{justify-self:start}
+@media(max-width:740px){.plan-panel{padding:18px;border-radius:18px}.plan-options{grid-template-columns:1fr 1fr}}

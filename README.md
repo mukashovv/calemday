@@ -50,3 +50,13 @@ Supabase SDK закреплён на 2.49.8, как в SuperTable. Доступ 
 Исходная папка доступна, но не содержит .git. Отсутствие изменений вне calendar проверено SHA-256 по всем 142 исходным файлам.
 
 Центральный поиск: месяцы пяти лет и события активного аккаунта/локального календаря по названию, заметке, дате и времени. Стрелки/Enter/Escape, ⌘K или Ctrl+K. Поиск повторяющейся серии открывает её исходное событие. Меню у нижней вкладки показывает текущий месяц первым, далее ближайшие по расстоянию месяцы.
+
+## Оплата через Finik
+
+Тариф «Calemday + SuperTable» оплачивается в «Мой аккаунт». Цены и заказы общие с Finik-оплатой SuperTable: одна оплата продлевает SuperTable и включает тариф Calemday до той же даты.
+
+Включение (один раз, после проверки):
+1. Supabase → SQL Editor: выполнить `supabase/migrations/20261213120000_calemday_finik.sql`.
+2. Развернуть функции из этой папки (секреты FINIK_* уже заданы в проекте для SuperTable):
+   `supabase functions deploy calemday-checkout --no-verify-jwt --project-ref <ref>`
+   `supabase functions deploy calemday-webhook --no-verify-jwt --project-ref <ref>`

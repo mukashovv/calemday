@@ -1,0 +1,6 @@
+# Edge functions for Calemday payments. Both check the caller themselves:
+# checkout verifies the user's session token, the webhook verifies Finik's signature.
+[functions.calemday-checkout]
+verify_jwt = false
+[functions.calemday-webhook]
+verify_jwt = false

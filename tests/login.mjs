@@ -7,7 +7,12 @@ await page.route('**/auth/v1/**',route=>{calls++;const body=JSON.parse(route.req
   const now=Math.floor(Date.now()/1000);return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({access_token:'test-access',token_type:'bearer',expires_in:3600,expires_at:now+3600,refresh_token:'test-refresh',user:{id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:body.email,app_metadata:{},user_metadata:{},created_at:new Date().toISOString()}})});});
 // In-memory stand-in for the calemday schema behind Supabase's Data API.
 const cloud=new Map(),profiles=new Set();
-await page.route('**/rest/v1/**',async route=>{const r=route.request(),url=new URL(r.url()),h=r.headers();profiles.add(h['accept-profile']||h['content-profile']);
+let checkoutBody=null;
+await page.route('**/functions/v1/calemday-checkout',route=>{const r=route.request();if(r.method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});assert.match(r.headers().authorization||'',/^Bearer test-access$/);checkoutBody=JSON.parse(r.postData());return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({url:'http://127.0.0.1:4173/?finik=done#paid'})});});
+await page.route('**/rest/v1/**',async route=>{const r=route.request(),url=new URL(r.url()),h=r.headers();
+  if(url.pathname.endsWith('/rpc/st_regional_finik_test_enabled')){assert.equal(h['content-profile'],'public');return route.fulfill({status:200,contentType:'application/json',body:'true'});}
+  profiles.add(h['accept-profile']||h['content-profile']);
+  if(url.pathname.endsWith('/rpc/bundle_until'))return route.fulfill({status:200,contentType:'application/json',body:'"2027-03-01T00:00:00+00:00"'});
   if(url.pathname.endsWith('/rpc/has_bundle'))return route.fulfill({status:200,contentType:'application/json',body:'true'});
   if(r.method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([...cloud.values()].map(e=>({...e,start_time:e.start_time?e.start_time+':00':null})))});
   if(r.method()==='POST'){const rows=[].concat(JSON.parse(r.postData()));for(const e of rows){assert.ok(e.user_id);cloud.set(e.id,e);}return route.fulfill({status:201,body:''});}
@@ -34,8 +39,13 @@ await page.locator('#account-plan').filter({hasText:'Calemday + SuperTable'}).wa
 await page.locator('#import-local').filter({hasText:'(1)'}).click();await page.locator('#notice').filter({hasText:'Перенесено событий: 1'}).waitFor();assert.equal(cloud.size,1);assert.equal(await page.evaluate(()=>localStorage.getItem('calemday.events.v1')),null);
 await page.locator('#month-menu-toggle').click();await page.locator('#board .tag').filter({hasText:'С устройства'}).click();await page.locator('[name=title]').fill('Из облака');await page.locator('#event-form [type=submit]').click();await page.waitForFunction(()=>!document.querySelector('#event-dialog').open);assert.equal([...cloud.values()][0].title,'Из облака');assert.equal(await page.locator('#board .tag').filter({hasText:'09:30'}).count(),1);
 await page.locator('#board .tag').click();page.once('dialog',d=>d.accept());await page.locator('#delete-event').click();await page.waitForFunction(()=>!document.querySelector('#event-dialog').open);assert.equal(cloud.size,0);
+// Finik payment from the account page: plans, checkout call, return with #paid.
+await page.locator('#account-open').click();await page.locator('#plan-status').filter({hasText:'2027'}).waitFor();
+assert.equal(await page.locator('[data-pay-months]').count(),5,'four plans plus the tester week');await page.locator('#plan-panel').screenshot({path:'tests/plan-desktop.png'});
+await Promise.all([page.waitForURL(/finik=done/),page.locator('[data-pay-months="12"]').click()]);assert.deepEqual(checkoutBody,{months:12,lang:'ru'});
+await page.locator('#account-view').waitFor({state:'visible'});await page.locator('#notice').filter({hasText:'Оплата обрабатывается'}).waitFor();assert.equal(new URL(page.url()).hash,'');
 assert.deepEqual([...profiles],['calemday']);assert.equal(await page.evaluate(()=>localStorage.getItem('super-table.auth.v1')),null);
 await page.goto('http://127.0.0.1:4173/#login');await page.waitForFunction(()=>location.hash==='');assert.ok(!(await page.locator('#login-view').isVisible()));
 await page.evaluate(()=>{localStorage.clear();});
 await page.goto('about:blank');await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/#login');await page.locator('#login-view').waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.waitForTimeout(500);await page.screenshot({path:'tests/login-mobile.png'});
-assert.deepEqual(errors,[]);console.log('PASS: #login page, back/Escape, password toggle, required email, wrong-password message, mocked SuperTable sign-in, plan, local→cloud import, cloud edit/delete in schema calemday, separate session key, mobile');await browser.close();
+assert.deepEqual(errors,[]);console.log('PASS: #login page, back/Escape, password toggle, required email, wrong-password message, mocked SuperTable sign-in, plan, Finik checkout, local→cloud import, cloud edit/delete in schema calemday, separate session key, mobile');await browser.close();

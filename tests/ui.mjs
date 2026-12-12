@@ -13,7 +13,7 @@ assert.equal(await page.locator('#event-form [name=id]').inputValue(),'');assert
 assert.ok(await page.locator('#all-day').isChecked());assert.ok(await page.locator('[name=start_time]').isDisabled());
 await page.locator('[name=title]').fill('Новое через плюс');await page.locator('.switch').click();assert.ok(!(await page.locator('[name=start_time]').isDisabled()));
 await page.locator('#time-pop').waitFor();assert.ok(/^\d\d:\d\d$/.test(await page.locator('[name=start_time]').inputValue()));
-const wheel=async(w,v)=>{await page.locator(`[data-wheel=${w}] .wheel-item`,{hasText:new RegExp('^'+v+'$')}).click();await page.waitForTimeout(700);};
+const wheel=async(w,v)=>{await page.locator(`[data-wheel=${w}] .wheel-item`,{hasText:new RegExp('^'+v+'$')}).click();await page.waitForTimeout(1300);};
 await wheel('h','10');await wheel('m','30');assert.equal(await page.locator('[name=start_time]').inputValue(),'10:30');assert.equal(await page.locator('[name=end_time]').inputValue(),'11:30');
 const hb=await page.locator('[data-wheel=h]').boundingBox();await page.mouse.move(hb.x+hb.width/2,hb.y+hb.height/2);await page.mouse.wheel(0,40);await page.waitForTimeout(900);assert.equal(await page.locator('[name=start_time]').inputValue(),'11:30');assert.equal(await page.locator('[name=end_time]').inputValue(),'12:30');
 await page.mouse.move(hb.x+hb.width/2,hb.y+hb.height/2);await page.mouse.down();await page.mouse.move(hb.x+hb.width/2,hb.y+hb.height/2+40,{steps:5});await page.mouse.up();await page.waitForTimeout(900);assert.equal(await page.locator('[name=start_time]').inputValue(),'10:30');

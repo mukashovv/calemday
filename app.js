@@ -2,7 +2,7 @@ import {key,parse,windowMonths,occurs,validate} from './dates.js';
 import {eventColors} from './colors.js';
 import * as store from './store.js';
 import {config} from './config.js';
-import {t,locale,monthNames,weekdaysShort,applyStatic} from './i18n.js';
+import {t,lang,locale,monthNames,weekdaysShort,applyStatic} from './i18n.js';
 import {mountPrefs} from './prefs.js';
 import {mountTimePicker} from './time-wheel.js';
 import {mountDatePicker} from './date-pick.js';
@@ -81,7 +81,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.month-nav'))menu(fa
 window.addEventListener('resize',()=>{if(!$('#month-menu').hidden)positionMenu();});
 $('#board').addEventListener('keydown',e=>{if(e.target.matches('[data-date]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDay(e.target.dataset.date);}});
 function account(){ zoom?.reset();menu(false);document.body.classList.add('account-open');$('#calendar-view').hidden=true;$('#account-view').hidden=false;$('#account-email').textContent=user?user.email:t('Локальный режим · данные хранятся в этом браузере');$('#logout').hidden=!user;$('#timezone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone;let name='';try{name=localStorage.getItem('calemday.name')||'';}catch{}$('#display-name').value=name;const shown=name||(user?user.email.split('@')[0]:t('Гость'));$('#profile-name').textContent=shown;$('#profile-avatar').textContent=shown.split(/[\s._-]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'C';$('#profile-storage').textContent=user?t('Облако'):t('Этот браузер');$('#profile-storage').classList.toggle('cloud',!!user);$('#profile-login').hidden=!!user;const now=today(),m=key(now).slice(0,7);$('#stat-total').textContent=events.length;$('#stat-repeat').textContent=events.filter(e=>e.repeat!=='none').length;$('#stat-month').textContent=events.filter(e=>e.date.startsWith(m)).length; accountExtras(); }
-async function accountExtras(){const plan=$('#account-plan'),move=$('#import-local');plan.hidden=true;move.hidden=true;if(!user||!store.cloudEnabled)return;
+async function accountExtras(){paintPlans();const plan=$('#account-plan'),move=$('#import-local');plan.hidden=true;move.hidden=true;if(!user||!store.cloudEnabled)return;
  let local=[];try{local=store.localEvents();}catch{}if(local.length){move.textContent=t('Перенести в аккаунт события с этого устройства')+` (${local.length})`;move.hidden=false;}
  try{const bundle=await store.hasBundle();plan.textContent=bundle?'Calemday + SuperTable':'Calemday';plan.classList.toggle('bundle',bundle);plan.hidden=false;}catch{}}
 $('#import-local').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{const n=await store.importLocal(user);await reload();notice(t('Перенесено событий:')+' '+n);b.hidden=true;}catch(error){notice(error.message);}finally{b.disabled=false;}};
@@ -91,6 +91,16 @@ $('#ics-file').onchange=async e=>{const file=e.target.files[0];e.target.value=''
 function showImport(parsed,fresh){$('#import-new').textContent=fresh.length;$('#import-dupes').textContent=parsed.events.length-fresh.length;$('#import-skipped').textContent=parsed.skipped;const list=[...fresh].sort((a,b)=>a.date.localeCompare(b.date)||(a.start_time||'').localeCompare(b.start_time||''));$('#import-list').innerHTML=list.slice(0,8).map(e=>`<li><span>${esc(parse(e.date).toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric'}))}${e.start_time?' · '+esc(e.start_time):''}</span><b>${esc(e.title)}</b>${e.repeat!=='none'?`<em>${t('повтор')}</em>`:''}</li>`).join('')+(list.length>8?`<li class="more">${t('и ещё')} ${list.length-8}</li>`:'');$('#import-note').textContent=[user?t('События сохранятся в вашем облачном календаре.'):t('События сохранятся в этом браузере.'),parsed.simplified?t('Повторы со сложным правилом добавлены одним днём:')+' '+parsed.simplified+'.':''].filter(Boolean).join(' ');$('#import-error').textContent='';$('#import-confirm').disabled=!fresh.length;$('#import-confirm').textContent=fresh.length?t('Импортировать')+' '+fresh.length:t('Нечего импортировать');$('#import-dialog').showModal();}
 document.querySelectorAll('[data-close-import]').forEach(b=>b.onclick=()=>$('#import-dialog').close());
 $('#import-confirm').onclick=async()=>{const b=$('#import-confirm');b.disabled=true;$('#import-error').textContent='';try{const colors=['amber','rose','blue','lilac'];const rows=pendingImport.map((e,i)=>({...e,id:crypto.randomUUID(),color:colors[i%4]})).filter(e=>{try{validate(e);return true;}catch{return false;}});const n=await store.saveMany(rows,events,user);await reload();$('#import-dialog').close();notice(t('Импортировано событий:')+' '+n);account();}catch(error){$('#import-error').textContent=t(error.message);b.disabled=false;}};
+// "Calemday + SuperTable" paid with Finik from the account page. Prices match SuperTable's Finik plans.
+const PLANS=[[1,320],[12,1999],[24,3999],[36,5997]];
+const planLabel=m=>m===0?t('7 дней · тест'):m===1?t('1 месяц'):m===12?t('12 месяцев'):m===24?t('24 месяца'):t('36 месяцев');
+async function paintPlans(){const box=$('#plan-options'),status=$('#plan-status');$('#plan-error').textContent='';
+ if(!user){status.textContent=t('Войдите, чтобы оплатить тариф.');box.innerHTML=`<button type="button" class="primary" data-login-pay>${t('Войти')}</button>`;return;}
+ status.textContent=t('Загружаем тариф…');let until=null;try{until=await store.bundleUntil();}catch{}
+ status.textContent=until===Infinity?t('Тариф активен без срока.'):until&&until>new Date()?(d=>t('Тариф активен до')+' '+d+(d.endsWith('.')?' ':'. ')+t('Новая оплата продлит его.'))(until.toLocaleDateString(locale,{day:'numeric',month:'long',year:'numeric'})):t('Сейчас у вас бесплатный Calemday.');
+ const plans=[...PLANS];try{if(await store.finikTester())plans.unshift([0,1]);}catch{}
+ box.innerHTML=plans.map(([m,price])=>`<button type="button" class="plan-option${m===12?' best':''}" data-pay-months="${m}"><span class="plan-term">${planLabel(m)}${m===12?`<em>${t('Выгодно')}</em>`:''}</span><small>${m>1?Math.round(price/m)+' '+t('сом в месяц'):m===1?t('Без автопродления'):t('Только для проверки оплаты')}</small><b>${price.toLocaleString(locale)} ${t('сом')}</b></button>`).join('');}
+$('#plan-options').onclick=async e=>{if(e.target.closest('[data-login-pay]')){openLogin();return;}const b=e.target.closest('[data-pay-months]');if(!b||b.disabled)return;$('#plan-options').querySelectorAll('button').forEach(x=>x.disabled=true);b.classList.add('loading');$('#plan-error').textContent='';try{location.assign(await store.checkout(Number(b.dataset.payMonths),lang));}catch(error){$('#plan-error').textContent=t(error.message);$('#plan-options').querySelectorAll('button').forEach(x=>x.disabled=false);b.classList.remove('loading');}};
 $('#account-open').onclick=account;$('#save-name').onclick=()=>{try{localStorage.setItem('calemday.name',$('#display-name').value.trim());notice(t('Имя сохранено на этом устройстве'));account();}catch{notice(t('Не удалось сохранить имя'));}};
 $('#export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(events,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='calemday-events.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 // Full-page sign-in at #login, styled after SuperTable's login screen; same Supabase email/password.
@@ -115,7 +125,9 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('di
 applyStatic(document);mountPrefs();document.documentElement.classList.remove('i18n-pending');
 render();scrollToMonth();syncRoute();zoom=mountZoom({root:$('#calendar-view'),board:$('#board'),getCenter:()=>centerMonth,goTo:goToMonth,marked:markedDays,canGesture:()=>!document.querySelector('dialog[open]')&&!$('#calendar-view').hidden&&$('#account-view').hidden&&!document.body.classList.contains('landing-open')&&!document.body.classList.contains('login-open')});try{await reload();}catch(error){notice(error.message);}
 // Local use never depends on the CDN or on Supabase availability.
+const paidReturn=location.hash==='#paid';if(paidReturn)history.replaceState(null,'',location.pathname+location.search);
 try{if(store.hasStoredSession()){const s=await store.session();user=s?.user||null;events=[];render();syncRoute();await reload();}}catch(error){notice(error.message);}finally{if(!user)syncRoute();}
+if(paidReturn&&user){account();notice(t('Спасибо! Оплата обрабатывается, тариф включится в течение минуты.'));let polls=0;const poll=setInterval(async()=>{polls++;await accountExtras();if(polls>=10||$('#account-plan').classList.contains('bundle'))clearInterval(poll);},4000);}
 window.addEventListener('storage',e=>{if(e.key==='calemday.events.v1'&&!user)reload().catch(error=>notice(error.message));});
 setInterval(()=>{if(!$('#event-dialog').open)render();},60000);
 

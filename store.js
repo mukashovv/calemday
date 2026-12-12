@@ -53,4 +53,15 @@ export async function importLocal(user) {
   localStorage.removeItem(localKey);return rows.length;
 }
 // "Calemday + SuperTable" plan; false when no plan row exists or it has expired.
+// Finik payment for "Calemday + SuperTable": returns the payment page URL.
+export async function checkout(months,lang) {
+  const client=await api();const {data,error}=await client.functions.invoke('calemday-checkout',{body:{months,lang}});
+  if(!error&&data?.url)return data.url;
+  let code='';try{code=(await error?.context?.json())?.error||'';}catch{}
+  throw Error(code==='NO_ACCOUNT'?'Сначала откройте SuperTable один раз под этим аккаунтом, затем повторите оплату.':code==='RATE_LIMIT'?'Слишком много попыток. Подождите несколько минут.':'Не удалось открыть оплату Finik. Попробуйте позже.');
+}
+// When the bundle ends (null: no bundle; Infinity: no end date).
+export async function bundleUntil() { const {data,error}=await (await api()).rpc('bundle_until'); if(error) throw cloudError(error); return data?(data==='infinity'?Infinity:new Date(data)):null; }
+// SuperTable's Finik testers also get a 7-day plan for 1 som to check real payments.
+export async function finikTester() { const {data}=await (await api()).schema('public').rpc('st_regional_finik_test_enabled'); return data===true; }
 export async function hasBundle() { const {data,error}=await (await api()).rpc('has_bundle'); if(error) throw cloudError(error); return data===true; }
