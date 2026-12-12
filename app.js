@@ -184,13 +184,15 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.global-search
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchInput.focus();searchInput.select();}});
 
 function updateWeekdays(){
- const board=$('#board'),rect=board.getBoundingClientRect();
- if(!rect.width)return;
- const center=rect.left+44+(rect.width-44)/2;
- let closest=null,distance=Infinity;
- board.querySelectorAll('[data-month-column]').forEach(column=>{const r=column.getBoundingClientRect();if(!r.width)return;const d=Math.abs(r.left+r.width/2-center);if(d<distance){distance=d;closest=column;}});
+ // Runs on every scroll frame, so it reads all geometry first (offsets, one layout) and writes after,
+ // and only touches columns whose value changed: no layout thrash while swiping on a phone.
+ const board=$('#board'),width=board.clientWidth;
+ if(!width)return;
+ const left=board.scrollLeft,center=left+44+(width-44)/2,edge=left+44;
+ let closest=null,distance=Infinity;const marks=[];
+ for(const column of board.querySelectorAll('[data-month-column]')){const w=column.offsetWidth;if(!w)continue;const x=column.offsetLeft,d=Math.abs(x+w/2-center);if(d<distance){distance=d;closest=column;}if(x+w>=left&&x<=left+width)marks.push([column,Math.max(0,Math.min(1,(x-edge-6)/160)).toFixed(3)]);}
  // Per-column day labels fade out as the column reaches the sticky date rail on the left.
- const edge=rect.left+44;board.querySelectorAll('[data-month-column]').forEach(column=>{const r=column.getBoundingClientRect();if(!r.width||r.right<rect.left||r.left>rect.right)return;column.style.setProperty('--mark',Math.max(0,Math.min(1,(r.left-edge-6)/160)).toFixed(3));});
+ for(const [column,v] of marks)if(column.dataset.mark!==v){column.dataset.mark=v;column.style.setProperty('--mark',v);}
  if(!closest)return;
  const offset=Number(closest.dataset.monthColumn),date=new Date(year,offset,1,12),days=new Date(year,offset+1,0).getDate();
  centerMonth={y:date.getFullYear(),m:date.getMonth()};const label=monthNames[date.getMonth()]+' '+date.getFullYear();

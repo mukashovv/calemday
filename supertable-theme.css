@@ -542,3 +542,16 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible),[tabindex]:focus:no
 @media(hover:none){button:focus,a:focus,[tabindex]:focus,summary:focus,select:focus{outline:none}}
 /* The year picker is a select, which browsers always outline on focus; a soft tint instead. */
 #year:focus{outline:none}#year:focus-visible{background-color:color-mix(in srgb,var(--accent,#6d5bd0) 10%,transparent);border-radius:8px}
+
+/* Phones: EN, search and the profile icon sit at the right edge; the profile icon is last. */
+@media(max-width:740px){
+ header [data-lang-slot]{margin-left:auto}
+ header #minimal{margin-left:0}
+ /* Months page one at a time under the finger: each swipe lands on a whole month, right after the date rail. */
+ .board{scroll-snap-type:x mandatory;scroll-padding-left:44px;-webkit-overflow-scrolling:touch}
+ .board .month{scroll-snap-align:start;scroll-snap-stop:normal}
+ /* Months off screen are not painted until they come close. */
+ .board .month:not(.selected){content-visibility:auto;contain-intrinsic-size:auto 346px auto 600px}
+}
+/* A quick double tap (e.g. on a switch) no longer zooms the page; pinch zoom still works. */
+html,body,*{touch-action:manipulation}
