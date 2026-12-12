@@ -504,3 +504,41 @@ dialog.import-sheet{width:min(520px,94vw)}
 .tier-saving{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:#2f9e6b1f;color:#1f7a50;font-size:.74rem;font-weight:650;vertical-align:3px;white-space:nowrap}
 p.tier-saving{margin:12px 0 0;vertical-align:0}
 [data-theme=dark] .tier-saving,[data-theme=aurora] .tier-saving{background:#4fd1a52b;color:#7fe0b8}
+
+/* Quiet "install as an app" card, bottom corner; full width above the footer on phones. */
+.install-card{position:fixed;right:20px;bottom:64px;z-index:30;display:flex;align-items:center;gap:12px;max-width:380px;padding:12px 12px 12px 14px;border:1px solid var(--rule);border-radius:16px;background:var(--panel,#fff);color:var(--ink);box-shadow:0 18px 44px #161c2c26;animation:lock-in .4s ease both}
+.install-card[hidden]{display:none}
+.install-card img{flex:none;border-radius:10px}
+.install-card .install-text{margin:0;font-size:.86rem;line-height:1.35}
+.install-card .primary{flex:none;min-height:36px;padding:7px 14px;font-size:.86rem}
+.install-close{flex:none;width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--soft);font-size:.8rem}
+@media(max-width:740px){.install-card{left:12px;right:12px;bottom:calc(58px + env(safe-area-inset-bottom));max-width:none}}
+
+/* Header icons: search (phones only) and the profile icon on the account button. */
+#search-toggle{display:none}
+.icon-btn{align-items:center;justify-content:center;width:36px;height:36px;min-height:0;padding:0;border:1px solid var(--rule);border-radius:10px;background:var(--panel,#fff);color:var(--ink)}
+.icon-btn svg{width:18px;height:18px}
+#login-open .profile-icon{display:none;width:19px;height:19px}
+@media(max-width:740px){
+ #search-toggle{display:inline-flex}
+ header #login-open{margin-left:0}
+ header .global-search{display:none}
+ body.search-open header .global-search{display:flex;animation:lock-in .2s ease both}
+ #login-open.signed-in{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;min-height:0;padding:0;border-radius:50%}
+ #login-open.signed-in .label{display:none}
+ #login-open.signed-in .profile-icon{display:block}
+}
+
+/* iPhone: the header sits under the status bar (viewport-fit=cover) and is a solid, sticky bar,
+   so Safari and the installed app tint the top with the header's own colour instead of blurring
+   the page behind it. theme-color follows the header colour (app.js). */
+header{position:sticky;top:0;z-index:20;padding-top:max(4px,env(safe-area-inset-top));padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+.landing-nav{padding-top:max(16px,env(safe-area-inset-top))}
+.search-result.month-result{display:flex;height:auto;min-height:0;flex:none}
+
+/* No frames on tap or click: the outline appears only for keyboard navigation (:focus-visible). */
+html{-webkit-tap-highlight-color:transparent}
+button:focus:not(:focus-visible),a:focus:not(:focus-visible),[tabindex]:focus:not(:focus-visible),select:focus:not(:focus-visible),summary:focus:not(:focus-visible){outline:none}
+@media(hover:none){button:focus,a:focus,[tabindex]:focus,summary:focus,select:focus{outline:none}}
+/* The year picker is a select, which browsers always outline on focus; a soft tint instead. */
+#year:focus{outline:none}#year:focus-visible{background-color:color-mix(in srgb,var(--accent,#6d5bd0) 10%,transparent);border-radius:8px}

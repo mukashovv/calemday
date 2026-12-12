@@ -34,7 +34,8 @@ await page.locator('#login-submit').click();assert.equal(calls,0,'empty email mu
 await page.locator('#login-email').fill('person@example.com');await page.locator('#login-submit').click();
 await page.locator('#auth-error').filter({hasText:'Проверьте адрес почты и пароль.'}).waitFor();assert.ok(calls>=1);
 mode='ok';await page.locator('#login-submit').click();
-await page.locator('#account-view').waitFor({state:'visible'});assert.equal(await page.locator('#account-email').textContent(),'person@example.com');assert.equal(new URL(page.url()).hash,'');assert.equal(await page.locator('#login-open').textContent(),'Аккаунт');
+await page.locator('#login-open').filter({hasText:'Аккаунт'}).waitFor();assert.ok(await page.locator('#calendar-view').isVisible(),'after sign-in the calendar opens, not the account page');assert.ok(await page.locator('#account-view').isHidden());
+await page.locator('#login-open').click();await page.locator('#account-view').waitFor({state:'visible'});assert.equal(await page.locator('#account-email').textContent(),'person@example.com');assert.equal(new URL(page.url()).hash,'');assert.equal(await page.locator('#login-open').textContent(),'Аккаунт');
 assert.ok(await page.evaluate(()=>!!localStorage.getItem('calemday.auth.v1')));
 await page.locator('#account-plan').filter({hasText:'Бесплатно'}).waitFor();
 await page.locator('#import-local').filter({hasText:'(1)'}).click();await page.locator('#notice').filter({hasText:'Перенесено событий: 1'}).waitFor();assert.equal(cloud.size,1);assert.equal(await page.evaluate(()=>localStorage.getItem('calemday.events.v1')),null);
