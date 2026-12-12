@@ -6,8 +6,9 @@ body.landing-open>header,body.landing-open>main,body.landing-open>footer,body.la
 .landing-nav{position:relative;max-width:1240px;margin:auto;display:flex;align-items:center;justify-content:center;padding:22px clamp(20px,4.2vw,56px) 0;min-height:84px}
 .landing-brand{display:inline-flex;border-radius:8px}.landing-brand img{height:46px;width:auto}
 .landing-nav-links{position:absolute;right:clamp(20px,4.2vw,56px);top:calc(50% + 11px);transform:translateY(-50%);display:flex;align-items:center;gap:clamp(12px,2vw,24px);font-size:.92rem}
-.landing-nav-left{position:absolute;left:clamp(20px,4.2vw,56px);top:calc(50% + 11px);transform:translateY(-50%);display:flex;align-items:center;gap:clamp(14px,2vw,26px);font-size:.95rem}
-.landing-nav-left a{text-decoration:none;color:var(--ink);opacity:.82}.landing-nav-left a:hover{opacity:1}
+/* Section links on the left mirror EN and Sign in on the right: same edge padding and centre line. */
+.landing-nav-left{position:absolute;left:clamp(20px,4.2vw,56px);top:calc(50% + 11px);transform:translateY(-50%);display:flex;align-items:center;gap:clamp(12px,2vw,24px);font-size:.92rem}
+.landing-nav-left a{text-decoration:none;color:var(--ink);opacity:.82;padding:6px 0}.landing-nav-left a:hover{opacity:1}
 .landing-login{border:1px solid var(--rule);border-radius:12px;padding:8px 16px;min-height:38px;font-weight:560;background:#fff}
 .landing-login:hover{background:#fff;border-color:#c9cfdc}
 
