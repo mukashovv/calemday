@@ -74,8 +74,14 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture, acc
     if (!el || reduced()) return Promise.resolve();
     el.style.willChange = 'transform, opacity';
     const a = el.animate(frames, {duration: DURATION, easing: EASE, fill: 'both', ...opts});
-    return a.finished.then(() => { a.cancel(); el.style.willChange = ''; });
+    return a.finished.then(() => a);
   };
+  // Every animation holds its last frame until the whole group is done and the final state is set;
+  // then all are dropped together, so no element snaps back to its old look for a frame (the blink).
+  const settle = list => { for (const a of [].concat(list)) if (a) { a.effect.target.style.willChange = ''; a.cancel(); } };
+  // Elements that are about to animate in stay invisible while we wait for layout (no flash before the first frame).
+  const hide = (...els) => els.forEach(el => { if (el) el.style.opacity = '0'; });
+  const unhide = (...els) => els.forEach(el => { if (el) el.style.opacity = ''; });
   const rect = el => el.getBoundingClientRect();
   function origin(el) {
     if (!el) return '50% 40%';
@@ -104,21 +110,28 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture, acc
     if (prev === 'month') {
       if (target) yearLayer.scrollTop = Math.max(0, target.offsetTop - (yearLayer.clientHeight - target.offsetHeight) / 2);
       const o = origin(target), s = scaleTo(target), bo = boardOrigin(target);
-      view.classList.add('see-through');
+      const zh = view.querySelector('.zoom-head');
+      view.classList.add('see-through'); hide(yearLayer, zh);
       await frame();
-      await Promise.all([
-        anim(yearLayer, [{transform: `scale(${s})`, opacity: 0, transformOrigin: o}, {transform: 'none', opacity: 1, transformOrigin: o}]),
-        anim(board, [{transform: 'none', opacity: 1, transformOrigin: bo}, {transform: `scale(${1 / s})`, opacity: 0, transformOrigin: bo}], {duration: DURATION * .8}),
-        anim(view.querySelector('.zoom-head'), [{transform: 'translateY(-120%)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: DURATION * .8}),
-      ]);
-      view.classList.remove('see-through');
+      const running = [
+        anim(yearLayer, [{transform: `scale(${s})`, opacity: 0, transformOrigin: o}, {opacity: 1, offset: .5}, {transform: 'none', opacity: 1, transformOrigin: o}]),
+        anim(board, [{transform: 'none', opacity: 1, transformOrigin: bo}, {opacity: 1, offset: .2}, {transform: `scale(${1 / s})`, opacity: 0, transformOrigin: bo}], {duration: DURATION * .8}),
+        anim(zh, [{transform: 'translateY(-120%)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: DURATION * .8}),
+      ];
+      unhide(yearLayer, zh);
+      const done = await Promise.all(running);
+      board.style.visibility = 'hidden'; view.classList.remove('see-through'); settle(done);
     } else if (prev === 'years') {
       const card = yearsLayer.querySelector(`[data-go-year="${y}"]`), o = origin(card), s = card ? rect(card).width / rect(view).width : .35;
+      hide(yearLayer);
       await frame();
-      await Promise.all([
+      const running = [
         anim(yearLayer, [{transform: `scale(${s})`, opacity: 0, transformOrigin: o}, {transform: 'none', opacity: 1, transformOrigin: o}]),
         anim(yearsLayer, [{transform: 'none', opacity: 1, transformOrigin: o}, {transform: `scale(${1 / s})`, opacity: 0, transformOrigin: o}]),
-      ]);
+      ];
+      unhide(yearLayer);
+      const done = await Promise.all(running);
+      yearsLayer.hidden = true; settle(done);
     }
     yearsLayer.hidden = true; board.style.visibility = 'hidden';
     busy = false;
@@ -128,12 +141,16 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture, acc
     const fromMonth = level === 'month'; zoomYear = y; level = 'years'; head();
     place(); show(view, yearsLayer); drawYears(y);
     const card = yearsLayer.querySelector(`[data-go-year="${y}"]`), o = origin(card), s = card ? rect(card).width / rect(view).width : .35;
+    if (fromMonth) view.classList.add('see-through');
+    hide(yearsLayer);
     await frame();
-    await Promise.all([
+    const running = [
       anim(yearsLayer, [{transform: `scale(${1 / s})`, opacity: 0, transformOrigin: o}, {transform: 'none', opacity: 1, transformOrigin: o}]),
       fromMonth ? anim(board, [{opacity: 1}, {opacity: 0}], {duration: DURATION * .55}) : anim(yearLayer, [{transform: 'none', opacity: 1, transformOrigin: o}, {transform: `scale(${s})`, opacity: 0, transformOrigin: o}]),
-    ]);
-    yearLayer.hidden = true; board.style.visibility = 'hidden';
+    ];
+    unhide(yearsLayer);
+    const done = await Promise.all(running);
+    yearLayer.hidden = true; board.style.visibility = 'hidden'; view.classList.remove('see-through'); settle(done);
     busy = false;
   }
   async function toMonth(y, m, day) {
@@ -147,22 +164,23 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture, acc
     await frame();
     view.classList.add('see-through'); board.style.opacity = '';
     const layer = !yearLayer.hidden ? yearLayer : yearsLayer;
-    await Promise.all([
-      anim(layer, [{transform: 'none', opacity: 1, transformOrigin: o}, {transform: `scale(${s})`, opacity: 0, transformOrigin: o}]),
+    const done = await Promise.all([
+      anim(layer, [{transform: 'none', opacity: 1, transformOrigin: o}, {opacity: 1, offset: .2}, {transform: `scale(${s})`, opacity: 0, transformOrigin: o}]),
       // The year title and its arrows slide up and tuck under the toolbar.
       anim(view.querySelector('.zoom-head'), [{transform: 'none', opacity: 1}, {transform: 'translateY(-120%)', opacity: 0}], {duration: DURATION * .8}),
-      anim(board, [{transform: `scale(${1 / s})`, opacity: 0, transformOrigin: bo}, {transform: 'none', opacity: 1, transformOrigin: bo}]),
+      anim(board, [{transform: `scale(${1 / s})`, opacity: 0, transformOrigin: bo}, {opacity: 1, offset: .5}, {transform: 'none', opacity: 1, transformOrigin: bo}]),
     ]);
-    view.hidden = true; view.classList.remove('see-through'); yearLayer.hidden = true; yearsLayer.hidden = true;
+    view.hidden = true; view.classList.remove('see-through'); yearLayer.hidden = true; yearsLayer.hidden = true; settle(done);
     busy = false;
   }
   async function slide(direction) {
     if (busy) return; busy = true;
     const layer = level === 'year' ? yearLayer : yearsLayer, step = level === 'year' ? 1 : 6;
-    await anim(layer, [{transform: 'none', opacity: 1}, {transform: `translateX(${-direction * 40}px)`, opacity: 0}], {duration: 150, easing: 'ease-in'});
+    const out = await anim(layer, [{transform: 'none', opacity: 1}, {transform: `translateX(${-direction * 40}px)`, opacity: 0}], {duration: 150, easing: 'ease-in'});
     zoomYear += direction * step;
     level === 'year' ? drawYear(zoomYear) : drawYears(zoomYear); head();
-    await anim(layer, [{transform: `translateX(${direction * 40}px)`, opacity: 0}, {transform: 'none', opacity: 1}], {duration: 220});
+    const back = anim(layer, [{transform: `translateX(${direction * 40}px)`, opacity: 0}, {transform: 'none', opacity: 1}], {duration: 220});
+    settle(out); settle(await back);
     busy = false;
   }
 
