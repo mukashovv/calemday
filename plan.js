@@ -5,7 +5,10 @@ export const TIERS = {
   calemday: {themes: ['calm', 'green', 'light', 'dark'], perDay: Infinity, year: 'open', years: 'locked'},
   bundle:   {themes: null, perDay: Infinity, year: 'open', years: 'open'}, // null: every theme
 };
-export const PRICES = {calemday: 1194, bundle: 2300}; // som for half a year; must match calemday.finik_orders
+export const PRICES = {calemday: 1194, bundle: 2300}; // som; must match calemday.finik_orders
+export const TERMS = {calemday: 6, bundle: 12}; // months
+// Bundle saving: a year of Calemday (2 × 1194) plus a year of SuperTable (1999, SuperTable's 12-month Finik price) minus 2300.
+export const BUNDLE_SAVING = 2 * 1194 + 1999 - 2300;
 export const ORDER = ['free', 'calemday', 'bundle'];
 const KEY = 'calemday.plan';
 let current = (() => { try { const v = localStorage.getItem(KEY); return v in TIERS ? v : 'free'; } catch { return 'free'; } })();

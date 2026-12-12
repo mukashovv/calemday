@@ -501,3 +501,6 @@ dialog.import-sheet{width:min(520px,94vw)}
 .global-search:focus-within::after{opacity:.45;animation:glow-spin 4s linear infinite}
 @keyframes glow-spin{to{--glow-angle:360deg}}
 @media(prefers-reduced-motion:reduce){.global-search:focus-within::before,.global-search:focus-within::after{animation:none}}
+.tier-saving{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:#2f9e6b1f;color:#1f7a50;font-size:.74rem;font-weight:650;vertical-align:3px;white-space:nowrap}
+p.tier-saving{margin:12px 0 0;vertical-align:0}
+[data-theme=dark] .tier-saving,[data-theme=aurora] .tier-saving{background:#4fd1a52b;color:#7fe0b8}

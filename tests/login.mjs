@@ -48,7 +48,7 @@ await Promise.all([page.waitForURL(/finik=done/),page.locator('[data-pay-plan="c
 await page.locator('#account-view').waitFor({state:'visible'});await page.locator('#notice').filter({hasText:'Оплата обрабатывается'}).waitFor();assert.equal(new URL(page.url()).hash,'');
 serverPlan={plan:'bundle',valid_until:'2027-06-13T00:00:00+00:00'};await page.locator('#notice').filter({hasText:'Тариф включён'}).waitFor({timeout:10000});
 await page.locator('#plan-status').filter({hasText:'Calemday + SuperTable'}).waitFor();assert.match(await page.locator('#plan-status').textContent(),/13 июня 2027/);assert.equal(await page.locator('[data-pay-plan="calemday"]').count(),0,'no cheaper plan while the bundle is active');
-assert.match(await page.locator('[data-pay-plan="bundle"]').textContent(),/Продлить на полгода/);
+assert.match(await page.locator('[data-pay-plan="bundle"]').textContent(),/Продлить на год/);assert.match(await page.locator('.tier.featured .tier-saving').textContent(),/Выгода 2\s087/);
 // SuperTable orders and payments show up read-only in the calendar.
 await page.locator('[data-tab="calendar"], #calendar-tab, footer a').first().click().catch(()=>{});await page.evaluate(()=>{document.querySelector('#account-view').hidden=true;document.querySelector('#calendar-view').hidden=false;document.body.classList.remove('account-open');});
 await page.locator('#board .tag-st').filter({hasText:'Интернет'}).first().waitFor();assert.equal(await page.locator(`#board [data-date="${ym}-15"] .tag-st`).count(),1);assert.equal(await page.locator(`#board [data-date="${ym}-20"] .tag-st`).filter({hasText:'Торт на заказ'}).count(),1);

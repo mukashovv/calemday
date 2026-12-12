@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { Signer } from "npm:@mancho.devs/authorizer";
 
-// Starts a Finik payment for a Calemday plan ("calemday" or "bundle", half a year each) from the account page.
+// Starts a Finik payment for a Calemday plan ("calemday" for half a year, "bundle" for a year) from the account page.
 // Prices live in the database (calemday.finik_orders), not here.
 // Same Finik merchant and secrets as SuperTable (FINIK_API_KEY, FINIK_PRIVATE_KEY, FINIK_ACCOUNT_ID).
 const cors = {"Access-Control-Allow-Origin":"https://calem.supertable.day","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS"};
@@ -30,7 +30,7 @@ Deno.serve(async req => {
     if (orderError) throw Error("ORDER");
     const endpoint=new URL("https://api.acquiring.averspay.kg/v1/payment");
     const body={Amount:order.amount,CardType:"FINIK_QR",PaymentId:order.id,RedirectUrl:"https://calem.supertable.day/#paid",Lang:["ru","ky"].includes(lang)?lang:"en",
-      Data:{accountId,name_en:"Calemday",description:(plan==="bundle"?"Calemday + SuperTable":"Calemday")+" · 6 mo.",webhookUrl:url+"/functions/v1/calemday-webhook"}};
+      Data:{accountId,name_en:"Calemday",description:(plan==="bundle"?"Calemday + SuperTable · 12 mo.":"Calemday · 6 mo."),webhookUrl:url+"/functions/v1/calemday-webhook"}};
     const headers={"x-api-key":apiKey,"x-api-timestamp":String(Date.now())};
     const signature=await new Signer({httpMethod:"POST",path:endpoint.pathname,headers:{Host:endpoint.host,...headers},body,queryStringParameters:undefined}).sign(privateKey.replaceAll("\\n","\n"));
     const response=await fetch(endpoint,{method:"POST",headers:{...headers,signature,"content-type":"application/json"},body:JSON.stringify(body),redirect:"manual"});

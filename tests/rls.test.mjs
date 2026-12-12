@@ -61,7 +61,8 @@ test('Calemday plans: Finik orders, half-year renewals, bundle extends SuperTabl
  // Bundle for A also extends SuperTable and opens SuperTable payments for A only.
  await db.exec('reset role;set role service_role');const o3=(await db.query(`select public.calemday_finik_order('${A}','bundle') as o`)).rows[0].o;assert.equal(o3.amount,2300);
  await db.query(`select public.calemday_finik_settle('${o3.id}','tx-3',2300)`);
- await db.exec('reset role');const st=(await db.query(`select paid,paid_until from st_private.accounts where owner='${A}'`)).rows[0];assert.equal(st.paid,true);assert.ok(st.paid_until-Date.now()>170*864e5);
+ assert.ok(new Date((await plan(A)).valid_until)-Date.now()>360*864e5,'bundle is a year');await db.exec('reset role;set role service_role');
+ await db.exec('reset role');const st=(await db.query(`select paid,paid_until from st_private.accounts where owner='${A}'`)).rows[0];assert.equal(st.paid,true);assert.ok(st.paid_until-Date.now()>360*864e5,'SuperTable extended by a year');
  assert.equal((await plan(A)).plan,'bundle');assert.equal((await db.query('select calemday.has_bundle() as b')).rows[0].b,true);
  assert.deepEqual((await db.query('select calemday.supertable_debts() as d')).rows[0].d,[{name:'Кредит'}]);
  await as(db,B);assert.deepEqual((await db.query('select calemday.supertable_debts() as d')).rows[0].d,[]);

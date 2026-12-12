@@ -1,7 +1,7 @@
 -- Calemday's own plans, paid with Finik from the account page.
 --   free      : up to 3 events a day (enforced here), 2 themes, no year/6-year views (enforced in the app)
 --   calemday  : 1194 som for half a year, renewable
---   bundle    : 2300 som for half a year, renewable; also extends SuperTable access and shows SuperTable payments
+--   bundle    : 2300 som for a year, renewable; also extends SuperTable access and shows SuperTable payments
 -- Run once in Supabase → SQL Editor after review, then deploy the two edge functions (see README).
 begin;
 
@@ -12,7 +12,7 @@ create table calemday.finik_orders (
  id uuid primary key default gen_random_uuid(),
  user_id uuid not null references auth.users(id) on delete cascade,
  plan text not null check (plan in ('calemday','bundle')),
- months integer not null default 6 check (months = 6),
+ months integer generated always as (case plan when 'calemday' then 6 when 'bundle' then 12 end) stored,
  amount integer generated always as (case plan when 'calemday' then 1194 when 'bundle' then 2300 end) stored,
  created_at timestamptz not null default now(),
  transaction_id text unique,
@@ -67,7 +67,7 @@ begin
 end $$;
 
 -- Called by the calemday-webhook edge function after Finik confirms the payment (service_role only).
--- Each payment adds half a year to whatever is left; paying for the bundle keeps the higher plan.
+-- Each payment adds its term (half a year or a year) to whatever is left; paying for the bundle keeps the higher plan.
 create function public.calemday_finik_settle(p_order uuid, p_transaction text, p_amount numeric) returns void
 language plpgsql security definer set search_path='' as $$
 declare o calemday.finik_orders; cur calemday.entitlements; base timestamptz; expiry timestamptz; st timestamptz;
@@ -87,7 +87,7 @@ begin
                      and calemday.plan_of(o.user_id)<>'free' then null else expiry end,
    updated_at=now();
  if o.plan='bundle' then
-   -- Same rule SuperTable uses for its own Finik payments.
+   -- Same rule SuperTable uses for its own Finik payments: a year of SuperTable.
    perform 1 from st_private.accounts where owner=o.user_id for update;
    st:=st_private.regional_access_until(o.user_id);
    update st_private.accounts
