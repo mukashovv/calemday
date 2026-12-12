@@ -2,12 +2,13 @@ import {test} from 'node:test';import assert from 'node:assert/strict';import {P
 const A='11111111-1111-1111-1111-111111111111',B='22222222-2222-2222-2222-222222222222';
 async function database(){
  const db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;insert into auth.users values ('${A}'),('${B}');`);
- // Minimal stand-in for SuperTable's Finik tables and functions (they live in the SuperTable repo).
- await db.exec(`create schema st_private;create table st_private.accounts(owner uuid primary key,paid boolean not null default false,paid_until timestamptz);
-  create table st_private.finik_orders(id uuid primary key default gen_random_uuid(),owner uuid not null references st_private.accounts(owner),months int not null,amount int not null,transaction_id text,settled_at timestamptz);
-  create function public.st_finik_order(p_owner uuid,p_months integer) returns jsonb language plpgsql security definer as $f$ declare o st_private.finik_orders; begin insert into st_private.finik_orders(owner,months,amount) values(p_owner,p_months,case p_months when 1 then 320 else 1999 end) returning * into o; return jsonb_build_object('id',o.id,'amount',o.amount); end $f$;
-  create function public.st_finik_settle(p_order uuid,p_transaction text,p_amount numeric) returns void language plpgsql security definer as $f$ declare o st_private.finik_orders; begin select * into strict o from st_private.finik_orders where id=p_order; if p_amount<>o.amount then raise exception 'INVALID_PAYMENT'; end if; update st_private.accounts set paid=true,paid_until=greatest(coalesce(paid_until,now()),now())+make_interval(months=>o.months) where owner=o.owner; update st_private.finik_orders set transaction_id=p_transaction,settled_at=now() where id=o.id; end $f$;
-  insert into st_private.accounts(owner) values ('${A}');`);
+ // Minimal stand-in for SuperTable's tables and helpers (they live in the SuperTable repo).
+ await db.exec(`create schema st_private;create table st_private.accounts(owner uuid primary key,paid boolean not null default false,paid_until timestamptz,access_notice_pending boolean default false);
+  create table st_private.records(owner uuid,kind text,key text,rev int,data jsonb,primary key(owner,kind,key));
+  create function st_private.regional_access_until(u uuid) returns timestamptz language sql as $f$ select paid_until from st_private.accounts where owner=u $f$;
+  create function st_private.trial_until(u uuid) returns timestamptz language sql as $f$ select null::timestamptz $f$;
+  insert into st_private.accounts(owner) values ('${A}');
+  insert into st_private.records values ('${A}','debts','d1',1,'{"name":"Кредит"}'),('${B}','debts','d2',1,'{"name":"Чужой"}');`);
  const files=(await readdir(new URL('../supabase/migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();
  for(const f of files)await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));
  return db;
@@ -39,17 +40,31 @@ test('plans are readable only by their owner and cannot be self-granted',async()
  await db.close();
 });
 
-test('a Finik payment from Calemday switches on the bundle until the SuperTable date',async()=>{
+test('Calemday plans: Finik orders, half-year renewals, bundle extends SuperTable, free day limit',async()=>{
  const db=await database();
+ const plan=async id=>{await as(db,id);return (await db.query('select calemday.my_plan() as p')).rows[0].p;};
+ // Free: 3 events per date.
+ await as(db,B);for(let i=0;i<3;i++)await db.exec(`insert into calemday.events(title,date) values ('e${i}','2026-12-10')`);
+ await assert.rejects(db.exec(`insert into calemday.events(title,date) values ('e4','2026-12-10')`),/DAY_LIMIT/);
+ await db.exec(`insert into calemday.events(title,date) values ('other day','2026-12-11')`);
+ assert.equal((await plan(B)).plan,'free');
  await db.exec('reset role;set role service_role');
- await assert.rejects(db.query(`select public.calemday_finik_order('${B}',1)`),/NO_ACCOUNT/);
- const order=(await db.query(`select public.calemday_finik_order('${A}',12) as o`)).rows[0].o;
- await assert.rejects(db.query(`select public.calemday_finik_settle('${order.id}','tx-1',1)`));
- await db.query(`select public.calemday_finik_settle('${order.id}','tx-1',${order.amount})`);
- await db.exec('reset role');const until=(await db.query(`select paid_until from st_private.accounts where owner='${A}'`)).rows[0].paid_until;
- await as(db,A);
- assert.equal((await db.query('select calemday.has_bundle() as b')).rows[0].b,true);
- assert.equal((await db.query('select calemday.bundle_until() as u')).rows[0].u.getTime(),until.getTime());
- await assert.rejects(db.query(`select public.calemday_finik_order('${A}',1)`));
- await as(db,B);assert.equal((await db.query('select calemday.has_bundle() as b')).rows[0].b,false);
+ await assert.rejects(db.query(`select public.calemday_finik_order('${B}','bundle')`),/NO_ACCOUNT/);
+ await assert.rejects(db.query(`select public.calemday_finik_order('${B}','gold')`));
+ const o1=(await db.query(`select public.calemday_finik_order('${B}','calemday') as o`)).rows[0].o;assert.equal(o1.amount,1194);
+ await assert.rejects(db.query(`select public.calemday_finik_settle('${o1.id}','tx-1',1)`),/INVALID_PAYMENT/);
+ await db.query(`select public.calemday_finik_settle('${o1.id}','tx-1',1194)`);await db.query(`select public.calemday_finik_settle('${o1.id}','tx-1',1194)`);
+ let p=await plan(B);assert.equal(p.plan,'calemday');const first=new Date(p.valid_until);assert.ok(first-Date.now()>170*864e5&&first-Date.now()<190*864e5);
+ await db.exec(`insert into calemday.events(title,date) values ('e4','2026-12-10')`);
+ await db.exec('reset role;set role service_role');const o2=(await db.query(`select public.calemday_finik_order('${B}','calemday') as o`)).rows[0].o;await db.query(`select public.calemday_finik_settle('${o2.id}','tx-2',1194)`);
+ p=await plan(B);assert.ok(new Date(p.valid_until)-first>170*864e5,'second half-year is added to the first');
+ // Bundle for A also extends SuperTable and opens SuperTable payments for A only.
+ await db.exec('reset role;set role service_role');const o3=(await db.query(`select public.calemday_finik_order('${A}','bundle') as o`)).rows[0].o;assert.equal(o3.amount,2300);
+ await db.query(`select public.calemday_finik_settle('${o3.id}','tx-3',2300)`);
+ await db.exec('reset role');const st=(await db.query(`select paid,paid_until from st_private.accounts where owner='${A}'`)).rows[0];assert.equal(st.paid,true);assert.ok(st.paid_until-Date.now()>170*864e5);
+ assert.equal((await plan(A)).plan,'bundle');assert.equal((await db.query('select calemday.has_bundle() as b')).rows[0].b,true);
+ assert.deepEqual((await db.query('select calemday.supertable_debts() as d')).rows[0].d,[{name:'Кредит'}]);
+ await as(db,B);assert.deepEqual((await db.query('select calemday.supertable_debts() as d')).rows[0].d,[]);
+ await assert.rejects(db.query(`select public.calemday_finik_order('${B}','calemday')`));
+ try{await db.exec(`update calemday.entitlements set plan='bundle'`);}catch{}assert.equal((await plan(B)).plan,'calemday','a user cannot upgrade themselves');
 });

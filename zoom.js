@@ -8,7 +8,8 @@ const EASE = 'cubic-bezier(.25,.8,.25,1)', DURATION = 420;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-export function mountZoom({root, board, getCenter, goTo, marked, canGesture}) {
+// access(level) → 'open' | 'locked' (shown blurred under an offer card) | 'hidden' (not reachable).
+export function mountZoom({root, board, getCenter, goTo, marked, canGesture, access = () => 'open', onLocked = () => {}}) {
   const view = root.querySelector('#zoom-view'), yearLayer = view.querySelector('#year-layer'), yearsLayer = view.querySelector('#years-layer');
   const title = view.querySelector('#zoom-title');
   let level = 'month', zoomYear = new Date().getFullYear(), busy = false;
@@ -62,6 +63,8 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture}) {
     title.textContent = level === 'years' ? `${yearsStart(zoomYear)} – ${yearsStart(zoomYear) + 5}` : String(zoomYear);
     document.querySelectorAll('[data-view-switch] [data-level]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.level === level)));
     document.body.dataset.zoom = level;
+    const locked = level !== 'month' && access(level) === 'locked';
+    view.toggleAttribute('data-locked', locked); if (locked) onLocked(level);
     const select = document.querySelector('#year');
     if (select && level !== 'month') { if (![...select.options].some(o => Number(o.value) === zoomYear)) select.add(new Option(zoomYear, zoomYear)); select.value = zoomYear; }
   }
@@ -84,6 +87,12 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture}) {
     const r = rect(el), c = rect(view);
     return Math.min(3.2, Math.max(1.6, Math.min(c.width / r.width, c.height / r.height) * .75));
   }
+  // The same point on the board, so the board and the mini month scale around one spot.
+  function boardOrigin(el) {
+    if (!el) return '50% 40%';
+    const r = rect(el), b = rect(board);
+    return `${r.left - b.left + r.width / 2}px ${r.top - b.top + r.height / 2}px`;
+  }
   const show = (...els) => els.forEach(el => { el.hidden = false; });
 
   // ---- transitions ----
@@ -94,12 +103,14 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture}) {
     const target = yearLayer.querySelector(`[data-mini="${y}-${from?.m ?? new Date().getMonth()}"]`);
     if (prev === 'month') {
       if (target) yearLayer.scrollTop = Math.max(0, target.offsetTop - (yearLayer.clientHeight - target.offsetHeight) / 2);
-      const o = origin(target), s = scaleTo(target);
+      const o = origin(target), s = scaleTo(target), bo = boardOrigin(target);
+      view.classList.add('see-through');
       await frame();
       await Promise.all([
         anim(yearLayer, [{transform: `scale(${s})`, opacity: 0, transformOrigin: o}, {transform: 'none', opacity: 1, transformOrigin: o}]),
-        anim(board, [{opacity: 1}, {opacity: 0}], {duration: DURATION * .55, easing: 'ease-out'}),
+        anim(board, [{transform: 'none', opacity: 1, transformOrigin: bo}, {transform: `scale(${1 / s})`, opacity: 0, transformOrigin: bo}], {duration: DURATION * .8}),
       ]);
+      view.classList.remove('see-through');
     } else if (prev === 'years') {
       const card = yearsLayer.querySelector(`[data-go-year="${y}"]`), o = origin(card), s = card ? rect(card).width / rect(view).width : .35;
       await frame();
@@ -127,18 +138,20 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture}) {
   async function toMonth(y, m, day) {
     if (busy) return; busy = true;
     const source = !yearLayer.hidden ? yearLayer.querySelector(`[data-mini="${y}-${m}"]`) : null;
-    const o = origin(source), s = scaleTo(source);
-    // Build the board first while it is still covered, then animate on the next frames.
+    const o = origin(source), s = scaleTo(source), bo = boardOrigin(source);
+    // Build the board first while it is still covered (heavy work happens here, before any animation),
+    // then let it show through the overview and grow out of the mini month it came from.
     goTo(y, m, day); level = 'month'; head();
-    board.style.visibility = '';
+    board.style.opacity = '0'; board.style.visibility = '';
     await frame();
+    view.classList.add('see-through'); board.style.opacity = '';
     const layer = !yearLayer.hidden ? yearLayer : yearsLayer;
     await Promise.all([
       anim(layer, [{transform: 'none', opacity: 1, transformOrigin: o}, {transform: `scale(${s})`, opacity: 0, transformOrigin: o}]),
-      anim(view.querySelector('.zoom-head'), [{opacity: 1}, {opacity: 0}], {duration: DURATION * .5}),
-      anim(board, [{opacity: 0}, {opacity: 1}], {duration: DURATION * .7, delay: DURATION * .25, easing: 'ease-out'}),
+      anim(view.querySelector('.zoom-head'), [{opacity: 1}, {opacity: 0}], {duration: DURATION * .45}),
+      anim(board, [{transform: `scale(${1 / s})`, opacity: 0, transformOrigin: bo}, {transform: 'none', opacity: 1, transformOrigin: bo}]),
     ]);
-    view.hidden = true; yearLayer.hidden = true; yearsLayer.hidden = true;
+    view.hidden = true; view.classList.remove('see-through'); yearLayer.hidden = true; yearsLayer.hidden = true;
     busy = false;
   }
   async function slide(direction) {
@@ -151,14 +164,14 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture}) {
     busy = false;
   }
 
-  const zoomOut = () => level === 'month' ? toYear(getCenter().y, getCenter()) : level === 'year' ? toYears(zoomYear) : null;
+  const zoomOut = () => level === 'month' ? (access('year') === 'hidden' ? null : toYear(getCenter().y, getCenter())) : level === 'year' && access('years') !== 'hidden' ? toYears(zoomYear) : null;
   const monthFor = y => { const c = getCenter(), now = new Date(); return c.y === y ? c.m : now.getFullYear() === y ? now.getMonth() : 0; };
   function zoomIn() {
     if (level === 'years') return toYear(zoomYear);
     if (level === 'year') return toMonth(zoomYear, monthFor(zoomYear));
   }
   function setLevel(next) {
-    if (next === level) return;
+    if (next === level || (next !== 'month' && access(next) === 'hidden')) return;
     if (next === 'month') return toMonth(zoomYear, monthFor(zoomYear));
     if (next === 'year') return level === 'month' ? toYear(getCenter().y, getCenter()) : toYear(zoomYear);
     if (next === 'years') return toYears(level === 'month' ? getCenter().y : zoomYear);
@@ -170,6 +183,7 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture}) {
 
   // ---- clicks ----
   view.addEventListener('click', e => {
+    if (view.hasAttribute('data-locked') && !e.target.closest('.zoom-lock')) return;
     const day = e.target.closest('[data-day]');
     if (day) { const [y, m] = day.dataset.day.split('-').map(Number); return toMonth(y, m - 1, day.dataset.day); }
     const month = e.target.closest('[data-go-month]');
@@ -224,7 +238,7 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture}) {
   }
   head();
   return {
-    get level() { return level; }, setLevel, zoomOut, zoomIn, reset, setYear,
+    get level() { return level; }, head, setLevel, zoomOut, zoomIn, reset, setYear,
     toMonth: (y, m) => level === 'month' ? false : (toMonth(y, m), true),
     refresh() { if (level === 'year') drawYear(zoomYear); if (level === 'years') paintCanvases(); },
   };

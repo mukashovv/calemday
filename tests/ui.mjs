@@ -1,6 +1,6 @@
 import {chromium} from '@playwright/test';import assert from 'node:assert/strict';
 const shots=process.env.SHOTS;const browser=await chromium.launch({channel:'chrome',headless:true});
-async function open(lang,theme){const page=await browser.newPage({viewport:{width:1440,height:900}});await page.addInitScript(([lang,theme])=>{try{sessionStorage.setItem('calemday.guest','1');localStorage.setItem('calemday.lang',lang);localStorage.setItem('calemday.theme',theme);}catch{}},[lang,theme]);const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:4173/');await page.locator('.month.selected').waitFor();page.errors=errors;return page;}
+async function open(lang,theme){const page=await browser.newPage({viewport:{width:1440,height:900}});await page.addInitScript(([lang,theme])=>{try{sessionStorage.setItem('calemday.guest','1');localStorage.setItem('calemday.plan','bundle');localStorage.setItem('calemday.lang',lang);localStorage.setItem('calemday.theme',theme);}catch{}},[lang,theme]);const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:4173/');await page.locator('.month.selected').waitFor();page.errors=errors;return page;}
 // Fill one day, then add another event through the hover "+" button.
 const page=await open('ru','calm');const d=new Date();d.setDate(15);const date=d.toISOString().slice(0,10);
 await page.evaluate(date=>{localStorage.setItem('calemday.events.v1',JSON.stringify(Array.from({length:9},(_,i)=>({id:crypto.randomUUID(),title:'Длинная задача номер '+i,date,start_time:null,end_time:null,repeat:'none',until:null,notes:'',color:'blue'}))));},date);
@@ -43,7 +43,7 @@ for(const theme of ['calm','green','light','dark']){const p=await open('en',them
  await p.locator('#event-dialog [data-close]').click();await p.locator('#account-open').click();await p.locator('#account-view').waitFor({state:'visible'});const acc=await p.locator('#account-view').innerText();assert.ok(!/[а-яё]/i.test(acc),theme+' account: '+acc);
  if(shots)await p.screenshot({path:`${shots}/account-${theme}-en.png`,fullPage:true});assert.deepEqual(p.errors,[]);await p.close();}
 // Mobile sheet.
-const m=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await m.addInitScript(()=>{try{sessionStorage.setItem('calemday.guest','1');localStorage.setItem('calemday.lang','ru');}catch{}});await m.goto('http://127.0.0.1:4173/');await m.locator('.month.selected').waitFor();
+const m=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await m.addInitScript(()=>{try{sessionStorage.setItem('calemday.guest','1');localStorage.setItem('calemday.plan','bundle');localStorage.setItem('calemday.lang','ru');}catch{}});await m.goto('http://127.0.0.1:4173/');await m.locator('.month.selected').waitFor();
 await m.locator('.month.selected [data-date]').nth(4).tap();await m.locator('#event-dialog[open]').waitFor();assert.ok(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if(shots)await m.screenshot({path:shots+'/dialog-mobile.png'});
 await m.locator('#event-dialog [data-close]').click();await m.locator('#account-open').click();await m.locator('#account-view').waitFor({state:'visible'});if(shots)await m.screenshot({path:shots+'/account-mobile.png'});
 await browser.close();console.log('ui PASS');

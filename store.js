@@ -20,7 +20,7 @@ export function hasStoredSession() { try { return Boolean(authStorage.getItem(au
 export async function session() { const {data,error}=await (await api()).auth.getSession(); if(error) throw error; return data.session; }
 export async function login(email,password) { const {data,error}=await (await api()).auth.signInWithPassword({email,password}); if(error) throw error; return data.session; }
 export async function logout() { const {error}=await (await api()).auth.signOut({scope:'local'}); if(error) throw error; }
-const cloudError=error=>/schema|PGRST106|does not exist/i.test(error?.message||'')?Error('Облако Calemday ещё не подключено в Supabase. Попробуйте позже.'):error;
+const cloudError=error=>/DAY_LIMIT/.test(error?.message||'')?Error('DAY_LIMIT'):/schema|PGRST106|does not exist/i.test(error?.message||'')?Error('Облако Calemday ещё не подключено в Supabase. Попробуйте позже.'):error;
 const fields=({id,title,date,start_time,end_time,repeat,until,color,notes})=>({id,title,date,start_time,end_time,repeat,until,color,notes:notes??''});
 export function localEvents() { const rows=JSON.parse(localStorage.getItem(localKey)||'[]'); if(!Array.isArray(rows)) throw Error('Локальные данные повреждены.'); return rows; }
 export async function load(user) {
@@ -53,15 +53,15 @@ export async function importLocal(user) {
   localStorage.removeItem(localKey);return rows.length;
 }
 // "Calemday + SuperTable" plan; false when no plan row exists or it has expired.
-// Finik payment for "Calemday + SuperTable": returns the payment page URL.
-export async function checkout(months,lang) {
-  const client=await api();const {data,error}=await client.functions.invoke('calemday-checkout',{body:{months,lang}});
+// Finik payment for a Calemday plan ('calemday' or 'bundle'): returns the payment page URL.
+export async function checkout(plan,lang) {
+  const client=await api();const {data,error}=await client.functions.invoke('calemday-checkout',{body:{plan,lang}});
   if(!error&&data?.url)return data.url;
   let code='';try{code=(await error?.context?.json())?.error||'';}catch{}
   throw Error(code==='NO_ACCOUNT'?'Сначала откройте SuperTable один раз под этим аккаунтом, затем повторите оплату.':code==='RATE_LIMIT'?'Слишком много попыток. Подождите несколько минут.':'Не удалось открыть оплату Finik. Попробуйте позже.');
 }
-// When the bundle ends (null: no bundle; Infinity: no end date).
-export async function bundleUntil() { const {data,error}=await (await api()).rpc('bundle_until'); if(error) throw cloudError(error); return data?(data==='infinity'?Infinity:new Date(data)):null; }
-// SuperTable's Finik testers also get a 7-day plan for 1 som to check real payments.
-export async function finikTester() { const {data}=await (await api()).schema('public').rpc('st_regional_finik_test_enabled'); return data===true; }
+// {plan:'free'|'calemday'|'bundle', until: Date|null (null with a paid plan: no end date)}
+export async function myPlan() { const {data,error}=await (await api()).rpc('my_plan'); if(error) throw cloudError(error); return {plan:data?.plan||'free',until:data?.valid_until?new Date(data.valid_until):null}; }
+// SuperTable planned orders and regular payments (Calemday + SuperTable only; empty otherwise).
+export async function supertableDebts() { const {data,error}=await (await api()).rpc('supertable_debts'); if(error) throw cloudError(error); return Array.isArray(data)?data:[]; }
 export async function hasBundle() { const {data,error}=await (await api()).rpc('has_bundle'); if(error) throw cloudError(error); return data===true; }

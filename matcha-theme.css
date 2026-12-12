@@ -1,0 +1,19 @@
+/* Matcha theme: soft sage greens with deep forest ink. Loaded on top of the calm theme (plan: Calemday + SuperTable). */
+:root{--navy:#1f3326;--ink:#1f3326;--soft:#5f7566;--rule:#dfe8de;--wash:#f1f6ef;--page:#eef4ec;--lavender:#d9ead3;--band-tint:linear-gradient(180deg,#f1f6ef,#eef4ec);--accent:#4f8a5b;--line:#dfe8de;--muted:#5f7566;--panel:#fbfdfa;background:var(--page)}
+body{background:var(--page)}
+button:hover{background:#e6efe3}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:#4f8a5b}
+header,.toolbar,.board,footer{background:#fbfdfa}
+header .brand-name>span{color:#4f8a5b}
+.global-search{background:#f1f6ef}.global-search:focus-within{background:#fbfdfa;border-color:#b9d6b6}
+header #login-open,.primary,.landing-cta{background:#1f3326;border-color:#1f3326}
+header #login-open:hover,.primary:hover,.landing-cta:hover{background:#2f4a37}
+.layout-picker{background:#f1f6ef;border-color:#dfe8de}.layout-picker[aria-checked=true]{background:var(--lavender)}
+#today{background:#f1f6ef}#today:hover{background:#e6efe3}
+.date-rail,.day.unavailable{background:#f5f9f3}
+.date-rail h2,.month h2,.month.selected h2{background:#ecf3e9}
+.day{border-bottom-color:#dfe8de}
+.day:hover{box-shadow:inset 0 0 0 1px #b9d6b6}
+.day.today{background:#eef6ea;box-shadow:inset 0 0 0 1px #b9d6b6}
+.month-option[aria-current]{background:var(--lavender)}
+.view-switch [aria-pressed=true]{background:#fbfdfa}

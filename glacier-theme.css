@@ -1,0 +1,19 @@
+/* Glacier theme: icy blue and clear white with deep ocean ink. Loaded on top of the calm theme (plan: Calemday + SuperTable). */
+:root{--navy:#0f2a3d;--ink:#0f2a3d;--soft:#5a7386;--rule:#dbe7ef;--wash:#eff6fb;--page:#ecf4f9;--lavender:#d4e9f6;--band-tint:linear-gradient(180deg,#eff6fb,#ecf4f9);--accent:#2b84b8;--line:#dbe7ef;--muted:#5a7386;--panel:#fbfdff;background:var(--page)}
+body{background:var(--page)}
+button:hover{background:#e3eff7}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:#2b84b8}
+header,.toolbar,.board,footer{background:#fbfdff}
+header .brand-name>span{color:#2b84b8}
+.global-search{background:#eff6fb}.global-search:focus-within{background:#fbfdff;border-color:#acd2ea}
+header #login-open,.primary,.landing-cta{background:#0f2a3d;border-color:#0f2a3d}
+header #login-open:hover,.primary:hover,.landing-cta:hover{background:#1d3f57}
+.layout-picker{background:#eff6fb;border-color:#dbe7ef}.layout-picker[aria-checked=true]{background:var(--lavender)}
+#today{background:#eff6fb}#today:hover{background:#e3eff7}
+.date-rail,.day.unavailable{background:#f3f8fc}
+.date-rail h2,.month h2,.month.selected h2{background:#e9f2f8}
+.day{border-bottom-color:#dbe7ef}
+.day:hover{box-shadow:inset 0 0 0 1px #acd2ea}
+.day.today{background:#eaf4fb;box-shadow:inset 0 0 0 1px #acd2ea}
+.month-option[aria-current]{background:var(--lavender)}
+.view-switch [aria-pressed=true]{background:#fbfdff}

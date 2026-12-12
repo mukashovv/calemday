@@ -1,0 +1,19 @@
+/* Cloud theme: warm off-white, soft stone and graphite, the calm neutral trend of 2026. Loaded on top of the calm theme (plan: Calemday + SuperTable). */
+:root{--navy:#2b2a28;--ink:#2b2a28;--soft:#77736c;--rule:#e9e5de;--wash:#f6f3ee;--page:#f3f0ea;--lavender:#ebe5da;--band-tint:linear-gradient(180deg,#f6f3ee,#f3f0ea);--accent:#8a7f6e;--line:#e9e5de;--muted:#77736c;--panel:#fcfbf8;background:var(--page)}
+body{background:var(--page)}
+button:hover{background:#efebe4}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:#8a7f6e}
+header,.toolbar,.board,footer{background:#fcfbf8}
+header .brand-name>span{color:#8a7f6e}
+.global-search{background:#f6f3ee}.global-search:focus-within{background:#fcfbf8;border-color:#d6cdbd}
+header #login-open,.primary,.landing-cta{background:#2b2a28;border-color:#2b2a28}
+header #login-open:hover,.primary:hover,.landing-cta:hover{background:#45423e}
+.layout-picker{background:#f6f3ee;border-color:#e9e5de}.layout-picker[aria-checked=true]{background:var(--lavender)}
+#today{background:#f6f3ee}#today:hover{background:#efebe4}
+.date-rail,.day.unavailable{background:#f8f6f2}
+.date-rail h2,.month h2,.month.selected h2{background:#f2eee7}
+.day{border-bottom-color:#e9e5de}
+.day:hover{box-shadow:inset 0 0 0 1px #d6cdbd}
+.day.today{background:#f6f1e8;box-shadow:inset 0 0 0 1px #d6cdbd}
+.month-option[aria-current]{background:var(--lavender)}
+.view-switch [aria-pressed=true]{background:#fcfbf8}

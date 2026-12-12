@@ -1,0 +1,11 @@
+/* Aurora theme: deep night blue with teal and violet glow. Loaded on top of calm + dark (plan: Calemday + SuperTable). */
+:root{--page:#0b1220;--wash:#121b2e;--rule:#1f2b44;--line:#1f2b44;--lavender:#21365a;--accent:#4fd1c5;--panel:#0f1828;background:#0b1220}
+body{background:radial-gradient(1200px 500px at 85% -10%,#1b3a5a55,transparent),radial-gradient(900px 400px at 0% 0%,#3b2a7a40,transparent),#0b1220}
+header,.toolbar,.board,footer,.landing-login,.login-panel,.plans article,.feature-grid article,.landing-plans article{background:#0f1828}
+header .brand-name>span{color:#4fd1c5}
+.global-search,.global-search:focus-within{background:#141f33}.global-search:focus-within{border-color:#4fd1c5}
+button:hover{background:#18243b}
+.date-rail,.day.unavailable{background:#0d1524}.date-rail h2,.month h2,.month.selected h2{background:#131d30}
+.day{border-bottom-color:#1a2540}
+.day:hover{box-shadow:inset 0 0 0 1px #2f6f7a}.day.today{background:#12263a;box-shadow:inset 0 0 0 1px #4fd1c5}
+.plan-panel{background:linear-gradient(135deg,#17304f,var(--panel) 60%)}

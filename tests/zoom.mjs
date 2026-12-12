@@ -1,7 +1,7 @@
 import {chromium} from '@playwright/test';import assert from 'node:assert/strict';
 const shots=process.env.SHOTS;const browser=await chromium.launch({channel:'chrome',headless:true});
 for(const [theme,lang] of [['calm','ru'],['dark','en'],['green','ru'],['light','en']]){
-const page=await browser.newPage({viewport:{width:1440,height:900}});await page.addInitScript(([th,l])=>{try{sessionStorage.setItem('calemday.guest','1');localStorage.setItem('calemday.lang',l);localStorage.setItem('calemday.theme',th);}catch{}},[theme,lang]);
+const page=await browser.newPage({viewport:{width:1440,height:900}});await page.addInitScript(([th,l])=>{try{sessionStorage.setItem('calemday.guest','1');localStorage.setItem('calemday.plan','bundle');localStorage.setItem('calemday.lang',l);localStorage.setItem('calemday.theme',th);}catch{}},[theme,lang]);
 const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:4173/');await page.locator('.month.selected').waitFor();
 const now=new Date(),y=now.getFullYear();
 // Trackpad pinch-in arrives as ctrl+wheel with positive deltaY.
@@ -21,7 +21,7 @@ await pinch(-15);assert.equal(await page.locator('body').getAttribute('data-zoom
 if(lang==='en'){await page.locator('.toolbar [data-level=year]').click();await page.waitForTimeout(700);const txt=await page.locator('#zoom-view').innerText();assert.ok(!/[а-яё]/i.test(txt),txt.slice(0,200));await page.keyboard.press('Escape');await page.waitForTimeout(700);assert.equal(await page.locator('body').getAttribute('data-zoom'),'month');}
 assert.deepEqual(errors,[]);await page.close();}
 // Phone: two-finger pinch via touch events.
-const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});const m=await ctx.newPage();await m.addInitScript(()=>{try{sessionStorage.setItem('calemday.guest','1');localStorage.setItem('calemday.lang','ru');}catch{}});await m.goto('http://127.0.0.1:4173/');await m.locator('.month.selected').waitFor();
+const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});const m=await ctx.newPage();await m.addInitScript(()=>{try{sessionStorage.setItem('calemday.guest','1');localStorage.setItem('calemday.plan','bundle');localStorage.setItem('calemday.lang','ru');}catch{}});await m.goto('http://127.0.0.1:4173/');await m.locator('.month.selected').waitFor();
 const cdp=await ctx.newCDPSession(m);const touch=async(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],i)=>({x,y,id:i}))});
 const pinchTouch=async(from,to)=>{await touch('touchStart',[[195-from,420],[195+from,420]]);for(let s=1;s<=6;s++){const d=from+(to-from)*s/6;await touch('touchMove',[[195-d,420],[195+d,420]]);}await touch('touchEnd',[]);await m.waitForTimeout(800);};
 await pinchTouch(120,40);assert.equal(await m.locator('body').getAttribute('data-zoom'),'year');if(shots)await m.screenshot({path:shots+'/year-mobile.png'});

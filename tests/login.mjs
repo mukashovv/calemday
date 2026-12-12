@@ -7,12 +7,13 @@ await page.route('**/auth/v1/**',route=>{calls++;const body=JSON.parse(route.req
   const now=Math.floor(Date.now()/1000);return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({access_token:'test-access',token_type:'bearer',expires_in:3600,expires_at:now+3600,refresh_token:'test-refresh',user:{id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:body.email,app_metadata:{},user_metadata:{},created_at:new Date().toISOString()}})});});
 // In-memory stand-in for the calemday schema behind Supabase's Data API.
 const cloud=new Map(),profiles=new Set();
-let checkoutBody=null;
+let checkoutBody=null,serverPlan={plan:'free',valid_until:null};const ym=new Date().toISOString().slice(0,7);
+const debts=[{name:'Интернет',type:'recurring',remindOnDueDate:true,schedule:{firstDate:ym+'-15',amount:900,intervalMonths:1},payments:[]},{name:'Торт на заказ',eventOnly:true,remindOnDueDate:true,schedule:{firstDate:ym+'-20',amount:0,intervalMonths:0},payments:[]}];
 await page.route('**/functions/v1/calemday-checkout',route=>{const r=route.request();if(r.method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});assert.match(r.headers().authorization||'',/^Bearer test-access$/);checkoutBody=JSON.parse(r.postData());return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({url:'http://127.0.0.1:4173/?finik=done#paid'})});});
 await page.route('**/rest/v1/**',async route=>{const r=route.request(),url=new URL(r.url()),h=r.headers();
-  if(url.pathname.endsWith('/rpc/st_regional_finik_test_enabled')){assert.equal(h['content-profile'],'public');return route.fulfill({status:200,contentType:'application/json',body:'true'});}
   profiles.add(h['accept-profile']||h['content-profile']);
-  if(url.pathname.endsWith('/rpc/bundle_until'))return route.fulfill({status:200,contentType:'application/json',body:'"2027-03-01T00:00:00+00:00"'});
+  if(url.pathname.endsWith('/rpc/my_plan'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(serverPlan)});
+  if(url.pathname.endsWith('/rpc/supertable_debts'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(serverPlan.plan==='bundle'?debts:[])});
   if(url.pathname.endsWith('/rpc/has_bundle'))return route.fulfill({status:200,contentType:'application/json',body:'true'});
   if(r.method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([...cloud.values()].map(e=>({...e,start_time:e.start_time?e.start_time+':00':null})))});
   if(r.method()==='POST'){const rows=[].concat(JSON.parse(r.postData()));for(const e of rows){assert.ok(e.user_id);cloud.set(e.id,e);}return route.fulfill({status:201,body:''});}
@@ -35,15 +36,23 @@ await page.locator('#auth-error').filter({hasText:'Проверьте адрес
 mode='ok';await page.locator('#login-submit').click();
 await page.locator('#account-view').waitFor({state:'visible'});assert.equal(await page.locator('#account-email').textContent(),'person@example.com');assert.equal(new URL(page.url()).hash,'');assert.equal(await page.locator('#login-open').textContent(),'Аккаунт');
 assert.ok(await page.evaluate(()=>!!localStorage.getItem('calemday.auth.v1')));
-await page.locator('#account-plan').filter({hasText:'Calemday + SuperTable'}).waitFor();
+await page.locator('#account-plan').filter({hasText:'Бесплатно'}).waitFor();
 await page.locator('#import-local').filter({hasText:'(1)'}).click();await page.locator('#notice').filter({hasText:'Перенесено событий: 1'}).waitFor();assert.equal(cloud.size,1);assert.equal(await page.evaluate(()=>localStorage.getItem('calemday.events.v1')),null);
 await page.locator('#month-menu-toggle').click();await page.locator('#board .tag').filter({hasText:'С устройства'}).click();await page.locator('[name=title]').fill('Из облака');await page.locator('#event-form [type=submit]').click();await page.waitForFunction(()=>!document.querySelector('#event-dialog').open);assert.equal([...cloud.values()][0].title,'Из облака');assert.equal(await page.locator('#board .tag').filter({hasText:'09:30'}).count(),1);
 await page.locator('#board .tag').click();page.once('dialog',d=>d.accept());await page.locator('#delete-event').click();await page.waitForFunction(()=>!document.querySelector('#event-dialog').open);assert.equal(cloud.size,0);
-// Finik payment from the account page: plans, checkout call, return with #paid.
-await page.locator('#account-open').click();await page.locator('#plan-status').filter({hasText:'2027'}).waitFor();
-assert.equal(await page.locator('[data-pay-months]').count(),5,'four plans plus the tester week');await page.locator('#plan-panel').screenshot({path:'tests/plan-desktop.png'});
-await Promise.all([page.waitForURL(/finik=done/),page.locator('[data-pay-months="12"]').click()]);assert.deepEqual(checkoutBody,{months:12,lang:'ru'});
+// Plans and Finik payment from the account page.
+await page.locator('#account-open').click();await page.locator('#plan-status').filter({hasText:'бесплатный'}).waitFor();
+assert.equal(await page.locator('.tier').count(),3);assert.equal(await page.locator('.tier.mine h3').textContent(),'Бесплатно');assert.equal(await page.locator('#account-plan').textContent(),'Бесплатно');
+await page.locator('#plan-panel').screenshot({path:'tests/plan-desktop.png'});
+await Promise.all([page.waitForURL(/finik=done/),page.locator('[data-pay-plan="calemday"]').click()]);assert.deepEqual(checkoutBody,{plan:'calemday',lang:'ru'});
 await page.locator('#account-view').waitFor({state:'visible'});await page.locator('#notice').filter({hasText:'Оплата обрабатывается'}).waitFor();assert.equal(new URL(page.url()).hash,'');
+serverPlan={plan:'bundle',valid_until:'2027-06-13T00:00:00+00:00'};await page.locator('#notice').filter({hasText:'Тариф включён'}).waitFor({timeout:10000});
+await page.locator('#plan-status').filter({hasText:'Calemday + SuperTable'}).waitFor();assert.match(await page.locator('#plan-status').textContent(),/13 июня 2027/);assert.equal(await page.locator('[data-pay-plan="calemday"]').count(),0,'no cheaper plan while the bundle is active');
+assert.match(await page.locator('[data-pay-plan="bundle"]').textContent(),/Продлить на полгода/);
+// SuperTable orders and payments show up read-only in the calendar.
+await page.locator('[data-tab="calendar"], #calendar-tab, footer a').first().click().catch(()=>{});await page.evaluate(()=>{document.querySelector('#account-view').hidden=true;document.querySelector('#calendar-view').hidden=false;document.body.classList.remove('account-open');});
+await page.locator('#board .tag-st').filter({hasText:'Интернет'}).first().waitFor();assert.equal(await page.locator(`#board [data-date="${ym}-15"] .tag-st`).count(),1);assert.equal(await page.locator(`#board [data-date="${ym}-20"] .tag-st`).filter({hasText:'Торт на заказ'}).count(),1);
+assert.equal(await page.locator(`#board [data-date="${ym}-15"] .tag-st`).getAttribute('href'),'https://supertable.day/');
 assert.deepEqual([...profiles],['calemday']);assert.equal(await page.evaluate(()=>localStorage.getItem('super-table.auth.v1')),null);
 await page.goto('http://127.0.0.1:4173/#login');await page.waitForFunction(()=>location.hash==='');assert.ok(!(await page.locator('#login-view').isVisible()));
 await page.evaluate(()=>{localStorage.clear();});
