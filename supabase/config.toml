@@ -4,3 +4,6 @@
 verify_jwt = false
 [functions.calemday-webhook]
 verify_jwt = false
+# MCP server for AI clients: checks the OAuth access token itself (see calemday-mcp/index.ts).
+[functions.calemday-mcp]
+verify_jwt = false

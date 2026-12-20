@@ -124,6 +124,8 @@ $('#upsell-dialog').addEventListener('click',e=>{if(e.target===e.currentTarget)e
 function zoomAccess(level){return features()[level];}
 function paintSwitch(){document.querySelectorAll('[data-view-switch] [data-level]').forEach(b=>{const a=b.dataset.level==='month'?'open':zoomAccess(b.dataset.level);b.hidden=a==='hidden';b.classList.toggle('locked',a==='locked');});}
 addEventListener('calemday:plan',()=>{paintSwitch();paintPlans();if(zoom&&zoom.level!=='month'){if(zoomAccess(zoom.level)==='hidden')zoom.setLevel('month');else zoom.head();}if(!$('#account-view').hidden)accountExtras();});
+// Connect to AI: address of the MCP server for Claude, ChatGPT, Cursor (see supabase/functions/calemday-mcp).
+{const card=$('#mcp-card');if(!config.mcpUrl)card.hidden=true;else{$('#mcp-url').value=config.mcpUrl;$('#mcp-copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(config.mcpUrl);}catch{$('#mcp-url').select();document.execCommand?.('copy');}b.textContent=t('Скопировано');setTimeout(()=>{b.textContent=t('Скопировать');},1600);};}}
 $('#account-open').onclick=account;$('#save-name').onclick=()=>{try{localStorage.setItem('calemday.name',$('#display-name').value.trim());notice(t('Имя сохранено на этом устройстве'));account();}catch{notice(t('Не удалось сохранить имя'));}};
 $('#export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(events,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='calemday-events.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 // Full-page sign-in at #login, styled after SuperTable's login screen; same Supabase email/password.

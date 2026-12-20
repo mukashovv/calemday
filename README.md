@@ -65,3 +65,25 @@ Supabase SDK закреплён на 2.49.8, как в SuperTable. Доступ 
 2. Развернуть функции из этой папки (секреты FINIK_* уже заданы в проекте для SuperTable):
    `supabase functions deploy calemday-checkout --no-verify-jwt --project-ref <ref>`
    `supabase functions deploy calemday-webhook --no-verify-jwt --project-ref <ref>`
+
+## Управление через ИИ (MCP)
+
+Пользователь подключает Calemday в своём Claude, ChatGPT, Cursor и т. п. и просит «добавь врача на вторник в 10:00». ИИ работает за счёт подписки пользователя; встроенного чата и расходов на токены у Calemday нет.
+
+- Сервер: Edge Function `supabase/functions/calemday-mcp` (MCP Streamable HTTP без сессий). Адрес: `https://tdvlozjvrporsjuolqkf.supabase.co/functions/v1/calemday-mcp` (он же в `config.js → mcpUrl` и в карточке «Подключить к ИИ» в «Мой аккаунт»).
+- Инструменты: `list_events` (период до 400 дней, повторы развёрнуты по дням, поиск по тексту), `create_event`, `update_event`, `delete_event` (изменение и удаление повторяющегося события относятся ко всей серии, как в приложении).
+- Вход: OAuth 2.1 сервер Supabase Auth (те же почта и пароль, что в SuperTable). Функция сама проверяет токен и обращается к базе с токеном пользователя, поэтому RLS и лимит 3 дел в день действуют как в приложении. service_role ключ не используется.
+- Страница согласия «Разрешить доступ?»: `oauth.html` + `oauth.js`. Логика сервера в `mcp.js` без зависимостей, тесты в `tests/mcp.test.mjs`.
+- Стоимость: вызовы Edge Functions входят в лимиты Supabase (Free: 500 тыс. в месяц); OAuth-входы считаются в MAU того же пользователя.
+
+Включение (один раз, после проверки):
+1. Опубликовать сайт (workflow уже копирует `oauth.html` и `oauth.js`).
+2. Supabase → Authentication → OAuth Server: включить OAuth 2.1 Server и **Allow Dynamic Client Registration** (Claude и ChatGPT регистрируются сами).
+3. Там же Authorization Path. Supabase приклеивает его к Site URL (Authentication → URL Configuration):
+   - Site URL `https://calem.supertable.day` → путь `/oauth.html`;
+   - Site URL `https://supertable.day`, а папка calendar опубликована там же как `/calendar/` → путь `/calendar/oauth.html`;
+   - иначе на supertable.day нужна страница-переадресация на `https://calem.supertable.day/oauth.html` с тем же `?authorization_id=…` (изменение в SuperTable).
+4. `supabase functions deploy calemday-mcp --no-verify-jwt --project-ref tdvlozjvrporsjuolqkf`
+5. Проверка: в Claude → Настройки → Коннекторы → «Добавить свой коннектор» → вставить адрес → войти → «Разрешить» → спросить «что у меня в календаре на этой неделе?».
+
+Включение OAuth сервера затрагивает весь проект Supabase (и SuperTable), но само по себе ничего не меняет для существующих входов: оно лишь позволяет сторонним приложениям запрашивать доступ с согласия пользователя. Документация: https://supabase.com/docs/guides/auth/oauth-server/mcp-authentication .
