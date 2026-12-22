@@ -1,6 +1,6 @@
-// Week view in the spirit of TeuxDeux: a column per day, type and press Enter to add, tick to finish,
-// drag between days, unfinished tasks move on to today, and a "Someday" list without dates below.
-// Three weeks are rendered (previous, current, next); scrolling past the edge of a week shifts the window.
+// Week view: the same table as the month board, but a column is one week and a row is one weekday.
+// Events can be ticked, dragged between days and typed straight into a cell; unfinished tasks typed here
+// move on to today, and tasks without a date wait in the "Someday" line below the table.
 import {key, parse} from './dates.js';
 import {eventColors} from './colors.js';
 import {t, locale, weekdaysShort} from './i18n.js';
@@ -22,17 +22,19 @@ export function findMark(marks, event, day) {
 // Only tasks typed in the week view move on; ordinary calendar events stay on their date.
 export const isOverdue = (event, mark, today) => event.repeat === 'none' && !event.start_time && event.date < today && !!mark?.task && !mark.done;
 
+// Weeks rendered on each side of the anchor; the window moves when scrolling comes close to its end.
+const SPAN = 20, RESERVE = 4, RAIL = 44;
 const FOLD_KEY = 'calemday.someday';
 // host: user(), events(), dayItems(date), ownCount(date), perDay(), save(event), remove(id), openDay(date, id), upsell(), notice(text)
 export function mountWeek({view, host}) {
-  const strip = view.querySelector('#week-strip'), title = view.querySelector('#week-title'), note = view.querySelector('#week-note');
+  const strip = view.querySelector('#week-strip'), note = view.querySelector('#week-note');
   const someday = view.querySelector('#someday'), somedayList = view.querySelector('#someday-list'), somedayForm = view.querySelector('#someday-form');
-  let anchor = mondayOf(key(new Date())), data = {marks: [], someday: [], cloud: false}, open = false;
-  let drag = null, editing = false, stale = false, rolled = '', queue = Promise.resolve(), programmatic = 0;
+  let anchor = mondayOf(key(new Date())), shown = anchor, data = {marks: [], someday: [], cloud: false}, open = false;
+  let drag = null, editing = false, stale = false, rolled = '', queue = Promise.resolve();
   const today = () => key(new Date());
   const narrow = () => matchMedia('(max-width:740px)').matches;
   let folded; try { folded = localStorage.getItem(FOLD_KEY); } catch {}
-  folded = folded == null ? narrow() : folded === '1';
+  folded = folded !== '0';
 
   // ---- data ----
   const mark = (e, day) => findMark(data.marks, e, day);
@@ -84,18 +86,26 @@ export function mountWeek({view, host}) {
   }
 
   // ---- rendering ----
+  const check = (done, title) => `<button type="button" class="todo-check" role="checkbox" aria-checked="${done}" aria-label="${t('Готово')}: ${esc(title)}"></button>`;
   function itemHtml(e, day, tint) {
-    if (e.source === 'supertable') return `<li class="todo todo-st${e.done ? ' done' : ''}"><i aria-hidden="true">${e.kind === 'order' ? '◆' : '₸'}</i><a class="todo-text" href="https://supertable.day/" target="_blank" rel="noopener" title="${t(e.kind === 'order' ? 'Заказ из SuperTable' : 'Платёж из SuperTable')}">${esc(e.title)}${e.amount ? ` <time>${e.amount.toLocaleString(locale)}</time>` : ''}</a></li>`;
+    const colors = `style="--tint:${tint.bg};--tint-ink:${tint.ink}"`;
+    if (e.source === 'supertable') return `<li><a class="tag tag-st${e.done ? ' done' : ''}" ${colors} href="https://supertable.day/" target="_blank" rel="noopener" title="${t(e.kind === 'order' ? 'Заказ из SuperTable' : 'Платёж из SuperTable')}"><i aria-hidden="true">${e.kind === 'order' ? '◆' : '₸'}</i>${esc(e.title)}${e.amount ? ` <time>${e.amount.toLocaleString(locale)}</time>` : ''}</a></li>`;
     const done = !!mark(e, day)?.done;
-    return `<li class="todo${done ? ' done' : ''}" data-id="${esc(e.id)}" style="--tint:${tint.bg};--tint-ink:${tint.ink}"><button type="button" class="todo-check" role="checkbox" aria-checked="${done}" aria-label="${t('Готово')}: ${esc(e.title)}"></button><button type="button" class="todo-text" data-open>${e.start_time ? `<time>${esc(e.start_time.slice(0, 5))}</time> ` : ''}${esc(e.title)}${e.repeat !== 'none' ? ` <span class="todo-repeat" title="${t('Повторяется')}">↻</span>` : ''}</button></li>`;
+    return `<li class="tag todo${done ? ' done' : ''}" data-id="${esc(e.id)}" ${colors}>${check(done, e.title)}<button type="button" class="todo-text" data-open title="${esc(e.title)}">${e.start_time ? `<time>${esc(e.start_time.slice(0, 5))}</time>` : ''}${esc(e.title)}</button></li>`;
   }
   function dayHtml(day) {
-    const d = parse(day), wd = d.getDay(), items = host.dayItems(day), colors = eventColors(items, day), now = today();
+    const d = parse(day), wd = d.getDay(), items = host.dayItems(day), colors = eventColors(items, day);
     const st = items.filter(e => e.source === 'supertable'), own = sortDay(items.filter(e => e.source !== 'supertable'), e => mark(e, day)?.position);
-    const cls = ['week-day', day === now && 'today', day < now && 'past', (wd === 0 || wd === 6) && 'weekend', mondayOf(day) !== anchor && 'side'].filter(Boolean).join(' ');
-    const name = d.toLocaleDateString(locale, {weekday: 'long'}), date = d.toLocaleDateString(locale, {day: 'numeric', month: 'long'});
-    return `<section class="${cls}" data-week-date="${day}" aria-label="${name}, ${date}"><button type="button" class="week-day-head" data-open-day title="${t('Открыть день')}"><b>${name}</b><small>${date}</small></button><div class="week-scroll"><ul class="week-list">${st.concat(own).map(e => itemHtml(e, day, colors.get(e.id))).join('')}</ul><form class="week-add"><input maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="+" aria-label="${t('Новое дело')}: ${name}, ${date}"></form><div class="week-rest" data-focus-add></div></div></section>`;
+    const label = d.toLocaleDateString(locale, {weekday: 'long', day: 'numeric', month: 'long'});
+    return `<div class="day${day === today() ? ' today' : ''}" data-week-date="${day}" tabindex="0" role="group" aria-label="${label}, ${t('добавить событие')}"><span class="day-mark${wd === 0 || wd === 6 ? ' weekend' : ''}" aria-hidden="true"><b>${weekdaysShort[wd]}</b><small>${d.getDate()}</small></span><ul class="tags">${st.concat(own).map(e => itemHtml(e, day, colors.get(e.id))).join('')}<li class="week-add"><form><input maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="+" aria-label="${t('Новое дело')}: ${label}"></form></li></ul></div>`;
   }
+  function weekHtml(monday) {
+    const from = parse(monday), to = parse(addDays(monday, 6)), format = {day: 'numeric', month: 'long'};
+    if (to.getFullYear() !== new Date().getFullYear()) format.year = 'numeric';
+    const label = new Intl.DateTimeFormat(locale, format).formatRange(from, to).replace(/\s*г\.(?=$|\s)/g, '');
+    return `<section class="month" data-week="${monday}" aria-label="${label}"><h2>${label}</h2>${Array.from({length: 7}, (_, i) => dayHtml(addDays(monday, i))).join('')}</section>`;
+  }
+  const railHtml = () => `<section class="date-rail" aria-hidden="true"><h2>${t('День')}</h2>${[1, 2, 3, 4, 5, 6, 0].map(w => `<div class="${w === 0 || w === 6 ? 'rail-weekend' : ''}"><b>${weekdaysShort[w]}</b></div>`).join('')}</section>`;
   function render() {
     if (!open) return;
     if (drag || editing) { stale = true; return; }
@@ -104,60 +114,57 @@ export function mountWeek({view, host}) {
     const active = view.contains(document.activeElement) && document.activeElement.closest('.week-add input') ? document.activeElement : null;
     const focus = active && {day: active.closest('[data-week-date]').dataset.weekDate, at: active.selectionStart};
     const drafts = new Map(), scrolls = new Map();
-    strip.querySelectorAll('[data-week-date]').forEach(c => { const v = c.querySelector('.week-add input').value; if (v) drafts.set(c.dataset.weekDate, v); const y = c.querySelector('.week-scroll').scrollTop; if (y) scrolls.set(c.dataset.weekDate, y); });
+    strip.querySelectorAll('[data-week-date]').forEach(c => { const v = c.querySelector('.week-add input').value; if (v) drafts.set(c.dataset.weekDate, v); const y = c.querySelector('.tags').scrollTop; if (y) scrolls.set(c.dataset.weekDate, y); });
     const left = strip.scrollLeft;
-    strip.innerHTML = Array.from({length: 21}, (_, i) => dayHtml(addDays(anchor, i - 7))).join('');
+    strip.innerHTML = railHtml() + Array.from({length: SPAN * 2 + 1}, (_, i) => weekHtml(addDays(anchor, (i - SPAN) * 7))).join('');
     strip.scrollLeft = left;
     for (const [day, v] of drafts) { const input = column(day)?.querySelector('.week-add input'); if (input) input.value = v; }
-    for (const [day, y] of scrolls) { const box = column(day)?.querySelector('.week-scroll'); if (box) box.scrollTop = y; }
+    for (const [day, y] of scrolls) { const box = column(day)?.querySelector('.tags'); if (box) box.scrollTop = y; }
     if (focus) { const input = column(focus.day)?.querySelector('.week-add input'); if (input) { input.focus({preventScroll: true}); input.setSelectionRange(focus.at, focus.at); } }
-    const from = parse(anchor), to = parse(addDays(anchor, 6));
-    title.textContent = new Intl.DateTimeFormat(locale, {day: 'numeric', month: 'long', year: 'numeric'}).formatRange(from, to).replace(/\s*г\.$/, '');
     note.hidden = !host.user() || data.cloud;
-    renderSomeday(); host.weekChanged(from.getFullYear());
+    renderSomeday(); host.weekChanged(parse(shown).getFullYear());
   }
   function renderSomeday() {
     const items = [...data.someday].sort((a, b) => a.position - b.position);
     someday.classList.toggle('folded', folded);
     someday.querySelector('#someday-toggle').setAttribute('aria-expanded', String(!folded));
     someday.querySelector('#someday-count').textContent = items.filter(i => !i.done).length || '';
-    somedayList.innerHTML = items.map(i => `<li class="todo${i.done ? ' done' : ''}" data-someday="${esc(i.id)}"><button type="button" class="todo-check" role="checkbox" aria-checked="${!!i.done}" aria-label="${t('Готово')}: ${esc(i.title)}"></button><button type="button" class="todo-text" data-edit>${esc(i.title)}</button><button type="button" class="todo-remove" aria-label="${t('Удалить')}: ${esc(i.title)}">×</button></li>`).join('');
+    somedayList.innerHTML = items.map(i => `<li class="tag todo${i.done ? ' done' : ''}" data-someday="${esc(i.id)}">${check(!!i.done, i.title)}<button type="button" class="todo-text" data-edit>${esc(i.title)}</button><button type="button" class="todo-remove" aria-label="${t('Удалить')}: ${esc(i.title)}">×</button></li>`).join('');
   }
   const column = day => strip.querySelector(`[data-week-date="${day}"]`);
 
-  // ---- horizontal position ----
-  // Desktop: the week stands in the middle with a strip of the neighbour weeks at both sides. Phone: one day.
-  function offsetFor(day) {
-    const first = narrow() ? column(day) : column(mondayOf(day)), last = narrow() ? first : column(addDays(mondayOf(day), 6));
-    if (!first || !last) return 0;
-    return (first.offsetLeft + last.offsetLeft + last.offsetWidth - strip.clientWidth) / 2;
+  // ---- horizontal position: the week stands in the middle, after the sticky rail, like a month ----
+  const weekColumn = monday => strip.querySelector(`[data-week="${monday}"]`);
+  function offsetFor(monday) {
+    const c = weekColumn(monday);
+    return c ? c.offsetLeft - RAIL - (strip.clientWidth - RAIL - c.offsetWidth) / 2 : 0;
   }
-  let shown = today(); // the day (phone) or a day of the week (desktop) in the middle
-  function place(day = shown, smooth = false) {
-    shown = day; programmatic = smooth ? 0 : performance.now();
-    strip.scrollTo({left: offsetFor(day), behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant'});
+  function place(monday = shown, smooth = false) {
+    shown = monday;
+    strip.scrollTo({left: offsetFor(monday), behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant'});
   }
-  function goTo(day) { anchor = mondayOf(day); render(); place(day); }
+  function goTo(day) { anchor = shown = mondayOf(day); render(); place(); }
   function step(direction) {
     if (drag) return;
-    const day = addDays(narrow() ? shown : anchor, direction * 7);
-    if (narrow()) goTo(day); else place(day, true);
+    const next = addDays(shown, direction * 7);
+    if (weekColumn(next)) place(next, true); else goTo(next);
+    host.weekChanged(parse(next).getFullYear());
   }
-  // After scrolling stops, the window of three weeks is moved so there is always a week on both sides.
   let idle;
   function settle() {
     if (!open || drag || editing || !strip.clientWidth) return;
-    const middle = strip.scrollLeft + strip.clientWidth / 2;
-    const nearest = [...strip.children].reduce((a, b) => Math.abs(b.offsetLeft + b.offsetWidth / 2 - middle) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - middle) ? b : a);
-    shown = nearest.dataset.weekDate;
-    const week = mondayOf(shown);
-    if (week === anchor) return;
+    const middle = strip.scrollLeft + RAIL + (strip.clientWidth - RAIL) / 2, weeks = [...strip.querySelectorAll('[data-week]')];
+    const away = c => Math.abs(c.offsetLeft + c.offsetWidth / 2 - middle), nearest = weeks.reduce((a, b) => away(b) < away(a) ? b : a);
+    shown = nearest.dataset.week; host.weekChanged(parse(shown).getFullYear());
+    const at = weeks.indexOf(nearest);
+    if (at >= RESERVE && at < weeks.length - RESERVE) return;
     const before = nearest.offsetLeft - strip.scrollLeft;
-    anchor = week; render();
-    strip.scrollLeft = column(shown).offsetLeft - before;
+    anchor = shown; render();
+    strip.scrollLeft = weekColumn(shown).offsetLeft - before;
   }
-  strip.addEventListener('scroll', () => { clearTimeout(idle); if (performance.now() - programmatic > 80) idle = setTimeout(settle, 140); }, {passive: true});
-  new ResizeObserver(() => { if (open && !drag) place(); }).observe(strip);
+  strip.addEventListener('scroll', () => { clearTimeout(idle); idle = setTimeout(settle, 140); }, {passive: true});
+  let width = 0; // a new width only: the Someday line opening must not move the table
+  new ResizeObserver(() => { if (open && !drag && strip.clientWidth !== width) { width = strip.clientWidth; place(); } }).observe(strip);
 
   // ---- adding, ticking, editing ----
   function newEvent(title, day, notes = '') {
@@ -174,8 +181,12 @@ export function mountWeek({view, host}) {
     if (!title) return;
     if (full(day)) { host.upsell(); return; }
     input.value = ''; add(title, day); render();
-    column(day)?.querySelector('.week-add input').scrollIntoView({block: 'nearest', inline: 'nearest'});
+    const list = column(day)?.querySelector('.tags'); if (list) list.scrollTop = list.scrollHeight;
   });
+  // The "+" grows into a field on press and may wrap to the next line, so the release can land on the empty
+  // cell; such a click belongs to the field and must not open the event sheet.
+  let pressedInside = false;
+  strip.addEventListener('pointerdown', e => { pressedInside = !!e.target.closest('.week-add,.tag'); });
   strip.addEventListener('click', e => {
     const col = e.target.closest('[data-week-date]'); if (!col) return;
     const day = col.dataset.weekDate, id = e.target.closest('[data-id]')?.dataset.id;
@@ -184,9 +195,9 @@ export function mountWeek({view, host}) {
       commit(setMark(event, day, {done: !mark(event, day)?.done})); render();
       column(day)?.querySelector(`[data-id="${CSS.escape(id)}"] .todo-check`)?.focus({preventScroll: true});
     } else if (e.target.closest('[data-open]')) host.openDay(day, id);
-    else if (e.target.closest('[data-open-day]')) host.openDay(day);
-    else if (e.target.closest('[data-focus-add]')) col.querySelector('.week-add input').focus();
+    else if (!pressedInside && !e.target.closest('.week-add,.tag')) host.openDay(day);
   });
+  strip.addEventListener('keydown', e => { if (e.target.matches('[data-week-date]') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); host.openDay(e.target.dataset.weekDate); } });
   somedayForm.addEventListener('submit', e => {
     e.preventDefault();
     const input = somedayForm.querySelector('input'), title = input.value.trim(); if (!title) return;
@@ -249,14 +260,14 @@ export function mountWeek({view, host}) {
     view.querySelectorAll('.drop-target').forEach(c => { if (c !== drag.zone) c.classList.remove('drop-target'); });
     if (!drag.zone) { drag.line.remove(); return; }
     drag.zone.classList.add('drop-target');
-    const inSomeday = drag.zone === someday, list = inSomeday ? somedayList : drag.zone.querySelector('.week-list');
+    const inSomeday = drag.zone === someday, list = inSomeday ? somedayList : drag.zone.querySelector('.tags');
     const before = [...list.querySelectorAll('.todo[data-id],.todo[data-someday]')].filter(l => l !== drag.li).find(l => {
       const r = l.getBoundingClientRect();
-      return inSomeday ? y < r.top || (y <= r.bottom && x < r.left + r.width / 2) : y < r.top + r.height / 2;
+      return y < r.top || (y <= r.bottom && x < r.left + r.width / 2);
     });
-    list.insertBefore(drag.line, before || null);
+    list.insertBefore(drag.line, before || list.querySelector('.week-add'));
   }
-  // On a phone holding a task at the screen edge turns to the next day.
+  // On a phone holding a task at the screen edge turns to the next week.
   function edge() {
     if (!drag) return;
     if (narrow()) {
@@ -328,11 +339,11 @@ export function mountWeek({view, host}) {
   }
 
   return {
-    show(day) { open = true; view.hidden = false; goTo(day); return sync(); },
+    show(day) { open = true; view.hidden = false; width = strip.clientWidth; goTo(day); return sync(); },
     hide() { finishDrag(false); open = false; view.hidden = true; },
     refresh: sync, goTo, step, place,
     tick() { if (open && column(today()) && !column(today()).classList.contains('today')) { rollover(); render(); } },
-    get day() { const now = today(); return mondayOf(now) === anchor ? now : narrow() ? shown : anchor; },
-    get year() { return parse(anchor).getFullYear(); },
+    get day() { const now = today(); return mondayOf(now) === shown ? now : shown; },
+    get year() { return parse(shown).getFullYear(); },
   };
 }

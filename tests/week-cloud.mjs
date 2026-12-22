@@ -16,9 +16,9 @@ await page.route('**/rest/v1/**',r=>{const q=r.request(),url=new URL(q.url()),t=
  if(m==='POST'){for(const row of [].concat(JSON.parse(q.postData()))){assert.equal(row.user_id,uid);if(t==='week_marks')assert.ok(db.events.has(row.event_id),'a mark is saved after its event');db[t].set(id(t,row),row);}return r.fulfill({status:201,body:''});}
  if(m==='DELETE'){const v=k=>url.searchParams.get(k);for(const [k,row] of db[t])if((v('id')?.includes(row.id)??true)&&(!v('event_id')||v('event_id')==='eq.'+row.event_id)&&(!v('day')||v('day')==='eq.'+row.day))db[t].delete(k);return r.fulfill({status:204,body:''});}
  return r.fulfill(json(400,{}));});
-const settled=()=>page.waitForTimeout(500),type=async(title,n=2)=>{await page.locator('.week-day:not(.side) .week-add input').nth(n).fill(title);await page.keyboard.press('Enter');await settled();};
+const settled=()=>page.waitForTimeout(500),type=async(title,n=2)=>{await page.locator('.week-add input').nth(7*20+n).fill(title);await page.keyboard.press('Enter');await settled();};
 await page.goto('http://127.0.0.1:4173/');await page.locator('#login-open.signed-in').waitFor();await page.locator('.toolbar [data-level=week]').click();await settled();
-assert.ok(await page.locator('#week-note').isVisible());await type('Первое');await page.locator('#someday-form input').fill('Идея');await page.keyboard.press('Enter');await settled();
+assert.ok(await page.locator('#week-note').isVisible());await page.locator('#someday-toggle').click();await type('Первое');await page.locator('#someday-form input').fill('Идея');await page.keyboard.press('Enter');await settled();
 assert.equal(db.events.size,1);assert.equal(db.week_marks.size,0);
 await page.locator('.todo',{hasText:'Первое'}).locator('.todo-check').click();await settled();await page.reload();await page.locator('.todo.done',{hasText:'Первое'}).waitFor();
 ready=true;await page.reload();await page.locator('.todo.done',{hasText:'Первое'}).waitFor();await settled();
