@@ -25,13 +25,13 @@ header .layout-picker{min-height:0;padding:3px}
 .month{display:flex;flex-direction:column;border-color:#dce1db;min-height:0}
 .month h2,.month.selected h2{position:static;min-height:25px;padding:4px 8px;background:#f7f8f5;color:var(--soft);font-size:.78rem;font-weight:550;border-color:#dce1db}
 .month h2 small{display:none}.month.context{background:white}.month.selected h2{color:var(--ink)}
-.day,.minimal .day{flex:1;min-height:19px;padding:0;gap:0;border-color:#dce1db;font-size:clamp(.76rem,1.54dvh,.94rem)}
+.day{flex:1;min-height:19px;padding:0;gap:0;border-color:#dce1db;font-size:clamp(.76rem,1.54dvh,.94rem)}
 .day.weekend{background:white}.day.today{background:white}.day:hover{box-shadow:inset 0 0 0 1px #97aa96}
 .date-button{width:64px;min-height:0;border-radius:0;background:#f7f9f6;border-right:1px solid #dce1db;flex-direction:row;justify-content:space-between;align-items:center;padding:0 8px;font-size:inherit;font-weight:630;gap:3px}
 .date-button small{font-size:.78em;font-weight:400;color:var(--soft)}
 .today .date-button{box-shadow:inset 3px 0 #416d49;color:#244f2f;background:#e8f1e7}.today .date-button small{color:var(--soft)}
-.tags{padding:1px 5px;gap:3px;overflow:auto;flex-wrap:nowrap}.tag,.minimal .tag{font-size:.78rem;min-height:0;padding:1px 5px;flex-shrink:0;max-width:100%}.tag time{font-size:.75em}
-.minimal .board{grid-template-columns:1fr;background:white}.minimal .month{border-left:0}
+.tags{padding:1px 5px;gap:3px;overflow:auto;flex-wrap:nowrap}.tag{font-size:.78rem;min-height:0;padding:1px 5px;flex-shrink:0;max-width:100%}.tag time{font-size:.75em}
+
 .month-scroll{padding:0 10px;gap:6px;min-height:20px;background:#f5f7f3;border-color:#dce1db}.month-scroll button{padding:0 6px;min-height:20px;font-size:12px}#month-range{height:12px;accent-color:#a3aaa0}#month-output{font-size:.7rem}
 footer{padding:0 10px max(0px,env(safe-area-inset-bottom));min-height:34px;gap:0;border-color:#dce1db}footer button{min-height:34px;padding:0 11px;font-size:.83rem;border-radius:0}#month-menu-toggle{border-top-color:#4b7257;color:#2d5940}
 #month-menu{width:190px;border:1px solid #a6adba63;border-radius:15px;background:rgba(250,250,253,.94);box-shadow:inset 0 1px 0 white,0 7px 24px #30384721}#month-menu button{height:40px;font-size:.88rem;padding:0 10px;border-radius:7px}
@@ -87,25 +87,24 @@ form input:not([type=hidden]),form select,textarea,#display-name{border-color:#c
 }
 
 /* One frozen date rail and twelve actual horizontally scrollable month columns. */
-.board,.minimal .board{position:relative;display:flex;justify-content:flex-start;overflow:auto;scrollbar-width:auto;grid-template-columns:none;align-items:stretch}
-.month,.minimal .month{flex:0 0 calc((100% - 44px)/4);display:grid!important;grid-template-rows:25px repeat(31,minmax(20px,1fr));min-height:645px;border-left:0}
+.board{position:relative;display:flex;justify-content:flex-start;overflow:auto;scrollbar-width:auto;grid-template-columns:none;align-items:stretch}
+.month{flex:0 0 calc((100% - 44px)/4);display:grid!important;grid-template-rows:25px repeat(31,minmax(20px,1fr));min-height:645px;border-left:0}
 .date-rail{position:sticky;left:0;z-index:2;flex:0 0 44px;display:grid;grid-template-rows:25px repeat(31,minmax(20px,1fr));min-height:645px;background:#f7f9f6;border-right:1px solid #dce1db}
 .date-rail h2{margin:0;padding:4px 5px;font-size:.78rem;color:var(--soft);background:#eff3ee;font-weight:600}
 .date-rail>div{display:flex;align-items:center;padding:0 8px;border-bottom:1px solid #dce1db;font-size:clamp(.76rem,1.54dvh,.94rem);font-weight:630}
 .month h2,.month.selected h2{background:#eff3ee;color:#425043;font-weight:600;padding:3px 8px}
-.day,.minimal .day{min-height:0;cursor:pointer;overflow:hidden}.day.unavailable{background:#f7f8f5;cursor:default}.day.today{box-shadow:inset 0 0 0 1px #97aa96;background:#f4f8f2}
-.tags{width:100%;min-width:0}.minimal .month{flex-basis:calc(100% - 44px)}
+.day{min-height:0;cursor:pointer;overflow:hidden}.day.unavailable{background:#f7f8f5;cursor:default}.day.today{box-shadow:inset 0 0 0 1px #97aa96;background:#f4f8f2}
+.tags{width:100%;min-width:0}
 #day-weekday{margin-left:auto;color:var(--soft);font-size:.76rem;white-space:nowrap}.dialog-head h2{font-size:1.15rem}
 #month-menu{position:fixed;bottom:auto;max-height:65vh;z-index:5}
 #month-menu input{border:1px solid var(--rule);border-radius:8px;padding:8px 10px}
-@media(max-width:740px){.month,.minimal .month{flex-basis:calc(100% - 44px)}#month-menu .month-option{display:block}.date-rail>div{font-size:.8rem}}
+@media(max-width:740px){.month{flex-basis:calc(100% - 44px)}#month-menu .month-option{display:block}.date-rail>div{font-size:.8rem}}
 .board::-webkit-scrollbar{height:14px;width:14px}
 .board::-webkit-scrollbar-track{background:#f1f1f1}
 .board::-webkit-scrollbar-thumb{background:#b5b5b5;border:3px solid #f1f1f1;border-radius:8px}
 .board::-webkit-scrollbar-thumb:hover{background:#909090}
 /* Half-width context at the ends keeps Jan–Dec next year centered at scroll limits. */
-@media(min-width:741px){body:not(.minimal) .month[data-month-column="-26"],body:not(.minimal) .month[data-month-column="37"]{flex-basis:calc((100% - 44px)/8)}}
-.minimal .month[data-month-column="-26"],.minimal .month[data-month-column="-25"],.minimal .month[data-month-column="36"],.minimal .month[data-month-column="37"]{display:none!important}
+@media(min-width:741px){body .month[data-month-column="-26"],body .month[data-month-column="37"]{flex-basis:calc((100% - 44px)/8)}}
 @media(max-width:740px){.month[data-month-column="-26"],.month[data-month-column="-25"],.month[data-month-column="36"],.month[data-month-column="37"]{display:none!important}}
 /* Prominent masthead, matching SuperTable's icon + bold wordmark hierarchy. */
 header{min-height:68px;padding:10px 16px}
@@ -130,35 +129,34 @@ header{position:relative}.global-search{position:absolute;left:50%;transform:tra
 @media(max-width:740px){header{flex-wrap:wrap}.global-search{position:relative;order:5;left:auto;transform:none;flex:1 0 100%;width:100%}.global-search input{font-size:16px}#search-results{top:calc(100% + 5px)}header #login-open{margin-left:auto}}
 header{z-index:10}
 /* Three months, fitted 31-row sheet; only the horizontal axis scrolls. */
-.board,.minimal .board{overflow-x:auto;overflow-y:hidden;min-height:0}
-.month,.minimal .month,.date-rail{min-height:0;height:100%;grid-template-rows:28px 25px repeat(31,minmax(0,1fr))}
+.board{overflow-x:auto;overflow-y:hidden;min-height:0}
+.month,.date-rail{min-height:0;height:100%;grid-template-rows:28px 25px repeat(31,minmax(0,1fr))}
 .month{flex-basis:calc((100% - 44px)/3)}
 .month-top{display:flex;justify-content:center;align-items:center;background:white;border-bottom:1px solid #dce1db;min-height:0}
 .date-rail>.month-top{padding:0;background:white}
 .month-top #today{min-height:0;padding:3px 8px;font-size:.76rem;line-height:1;color:var(--soft)}
 .date-rail>div:not(.month-top){min-height:0;overflow:hidden;line-height:1}
-.day,.minimal .day{min-height:0;line-height:1;overflow:hidden}
+.day{min-height:0;line-height:1;overflow:hidden}
 .tags{overflow:hidden;min-height:0;align-items:center}
-.tag,.minimal .tag{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-height:100%;line-height:1.1}
-@media(min-width:741px){body:not(.minimal) .month[data-month-column="-26"],body:not(.minimal) .month[data-month-column="37"]{display:none!important}}
-.minimal .month{flex-basis:calc(100% - 44px)}
-@media(max-width:740px){.month,.minimal .month{flex-basis:calc(100% - 44px)}.date-rail>div:not(.month-top){font-size:clamp(8px,1.4dvh,12px)}.tag{font-size:clamp(8px,1.4dvh,12px)}}
+.tag{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-height:100%;line-height:1.1}
+@media(min-width:741px){body .month[data-month-column="-26"],body .month[data-month-column="37"]{display:none!important}}
+@media(max-width:740px){.month{flex-basis:calc(100% - 44px)}.date-rail>div:not(.month-top){font-size:clamp(8px,1.4dvh,12px)}.tag{font-size:clamp(8px,1.4dvh,12px)}}
 /* Today belongs to the fixed year toolbar, not the scrolling sheet. */
 .toolbar{position:relative}
 .toolbar>#today{position:absolute;left:calc(50% + 22px);transform:translateX(-50%);margin:0;white-space:nowrap}
-.month,.minimal .month,.date-rail{grid-template-rows:25px repeat(31,minmax(0,1fr))}
+.month,.date-rail{grid-template-rows:25px repeat(31,minmax(0,1fr))}
 /* Today's summary aligns with the boundary before the central month. */
 .today-line{display:grid;grid-template-columns:calc(44px + (100% - 44px)/3) minmax(0,1fr);gap:0;padding:5px 0}
 .today-line>.caption{text-align:right;padding-right:10px;white-space:nowrap}
 .today-line>#today-tasks{display:block;min-width:0;width:100%;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .today-line>.live-dot{display:none}
-.minimal .today-line{grid-template-columns:44px minmax(0,1fr)}
-.minimal .today-line>.caption{font-size:10px;padding-right:4px}
+
+
 @media(max-width:740px){.today-line{grid-template-columns:44px minmax(0,1fr);padding:4px 0}.today-line>.caption{font-size:10px;padding-right:4px}}
 /* Center today's tasks without a redundant label. */
-.today-line,.minimal .today-line{display:flex;justify-content:center;padding:5px 16px}
+.today-line{display:flex;justify-content:center;padding:5px 16px}
 .today-line>#today-tasks{text-align:center;padding:0;width:100%;min-width:0}
-@media(max-width:740px){.today-line,.minimal .today-line{padding:4px 8px}}
+@media(max-width:740px){.today-line{padding:4px 8px}}
 /* One centered toolbar group for Today and today's tasks. */
 .toolbar>.today-summary{position:absolute;left:calc(50% + 22px);transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:12px;max-width:calc(100% - 370px);min-width:0}
 .today-summary>#today{position:static;transform:none;flex:none;margin:0;white-space:nowrap}
@@ -220,7 +218,6 @@ footer .footer-theme{margin-left:auto;padding-right:8px;display:flex;align-items
 .day-mark{flex:none;align-self:center;display:flex;align-items:baseline;gap:3px;width:3.1em;padding-left:7px;font-size:.74em;font-variant-numeric:tabular-nums;color:var(--muted,#8a93a8);opacity:var(--mark,1);pointer-events:none;user-select:none;white-space:nowrap}
 .day-mark small{font-size:.86em;opacity:.85}
 .day-mark.weekend small{color:var(--weekend);opacity:.75}
-.minimal .day-mark{display:none}
 @media(max-width:740px){.day-mark{display:none}}
 
 /* Day "+" mini button: appears at the end of a row on hover. */

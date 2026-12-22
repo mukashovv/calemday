@@ -1,0 +1,107 @@
+/* Week view (week.js) and the minimal mode that hides neighbour months and weeks behind colour. */
+.stage{position:relative;flex:1;min-height:0;display:flex;overflow:hidden}
+.stage>.board{flex:1;min-width:0}
+
+#week-view{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;background:var(--panel);color:var(--ink)}
+.week-head{display:flex;align-items:center;gap:12px;padding:12px 24px 10px;border-bottom:1px solid var(--rule)}
+.week-head h1{margin:0;font-size:1.35rem;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#week-note{margin-left:auto;font-size:.76rem;color:var(--soft)}
+#week-strip{flex:1;min-width:0;display:flex;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}
+#week-strip::-webkit-scrollbar{display:none}
+/* Seven days and one day of the neighbour weeks at each side; the title and Someday line up with the week. */
+.week-day{--row:38px;position:relative;flex:0 0 calc(100%/9);min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--rule);transition:background .15s}
+.week-day:nth-child(7n+4){scroll-snap-align:center}
+.is-dragging #week-strip{scroll-snap-type:none}
+.week-day.side{opacity:.55}
+.week-day-head{display:block;flex:none;width:100%;padding:14px 12px 10px;border-radius:0;border-bottom:1px solid var(--rule);text-align:left}
+.week-day-head b{display:block;font-size:1.05rem;font-weight:650;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis}
+.week-day-head b::first-letter{text-transform:uppercase}
+.week-day-head small{font-size:.76rem;color:var(--soft)}
+.week-day.weekend .week-day-head small{color:var(--weekend)}
+.week-day.past .week-day-head b{color:var(--soft)}
+.week-day.today{background:color-mix(in srgb,var(--lavender) 38%,transparent)}
+.week-day.today .week-day-head{box-shadow:inset 0 3px var(--accent)}
+.week-day.today .week-day-head b{color:var(--accent)}
+.week-scroll{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden auto;scrollbar-width:thin}
+.week-list,#someday-list{list-style:none;margin:0;padding:0}
+.week-rest{flex:1;min-height:var(--row);cursor:text;background:repeating-linear-gradient(transparent 0 calc(var(--row) - 1px),var(--rule) calc(var(--row) - 1px) var(--row))}
+.week-day.drop-target,#someday.drop-target{background:color-mix(in srgb,var(--lavender) 70%,transparent)}
+
+.todo{position:relative;display:flex;align-items:flex-start;gap:8px;min-height:var(--row,38px);padding:0 10px;border-bottom:1px solid var(--rule);font-size:.88rem;line-height:1.35;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+@media(hover:hover){.todo[data-id],.todo[data-someday]{cursor:grab}.todo:hover{background:var(--wash)}}
+.todo-check{position:relative;flex:none;width:18px;height:18px;min-height:0;margin:10px 0 0;padding:0;border:1.5px solid color-mix(in srgb,var(--tint-ink,var(--soft)) 60%,transparent);border-radius:50%;background:var(--tint,transparent)}
+.todo-check:hover{background:var(--tint,var(--lavender));border-color:var(--tint-ink,var(--ink))}
+.todo-check::before{content:"";position:absolute;inset:-11px -8px -11px -11px}
+.todo-check::after{content:"";position:absolute;left:5px;top:2px;width:4px;height:8px;border:solid var(--tint-ink,var(--ink));border-width:0 2px 2px 0;transform:rotate(45deg) scale(0);transition:transform .16s cubic-bezier(.3,1.6,.6,1)}
+.todo.done .todo-check::after{transform:rotate(45deg) scale(1)}
+.todo-text{flex:1;min-width:0;min-height:0;padding:10px 0 9px;border-radius:0;font-size:inherit;line-height:inherit;text-align:left;text-decoration:none;color:var(--ink);cursor:inherit;overflow-wrap:anywhere;hyphens:auto}
+.todo-text:hover{background:none}
+a.todo-text{cursor:pointer}
+.todo-text time{font-size:.92em;font-variant-numeric:tabular-nums;color:var(--soft)}
+.todo-repeat{color:var(--soft)}
+.todo.done .todo-text{color:var(--soft);text-decoration:line-through}
+.todo.done .todo-check{opacity:.6}
+.todo-st>i{flex:none;width:18px;margin-top:10px;font-style:normal;text-align:center;color:var(--accent)}
+.todo-remove{flex:none;width:28px;height:28px;min-height:0;margin-top:5px;padding:0;border-radius:50%;font-size:1.05rem;line-height:1;color:var(--soft)}
+@media(hover:hover){.todo-remove{opacity:0}.todo:hover .todo-remove,.todo-remove:focus-visible{opacity:1}}
+.todo.dragging{opacity:.3}
+.todo-line{height:3px;margin:-1px 6px -2px;border-radius:3px;background:var(--accent);list-style:none;position:relative;z-index:1}
+.todo-ghost{position:fixed;left:0;top:0;z-index:60;margin:0;list-style:none;pointer-events:none;border:1px solid var(--rule);border-radius:10px;background:var(--panel);box-shadow:0 14px 34px #161c2c38}
+.is-dragging,.is-dragging *{cursor:grabbing!important}
+#week-view .week-add input,#week-view #someday-form input,#week-view .todo-edit{display:block;width:100%;height:var(--row,38px);min-height:0;margin:0;padding:0 10px 0 13px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:transparent;font-size:.88rem;color:var(--ink)}
+.week-add input::placeholder{color:var(--soft);font-size:1.05rem}
+#week-view .week-add input:focus,#week-view #someday-form input:focus,#week-view .todo-edit:focus{outline:none;border-bottom-color:var(--accent);box-shadow:inset 0 -1px var(--accent)}
+#week-view .todo-edit{flex:1;padding:0;border:0}
+
+#someday{flex:none;display:flex;flex-direction:column;max-height:32%;border-top:1px solid var(--rule);background:var(--wash);transition:background .15s}
+#someday-toggle{flex:none;display:flex;align-items:center;gap:8px;width:100%;padding:10px 24px;border-radius:0;text-align:left}
+#someday-toggle b{font-size:1rem;font-weight:650;letter-spacing:-.02em}
+#someday-count{font-size:.78rem;color:var(--soft)}
+#someday-toggle i{margin-left:auto;font-style:normal;color:var(--soft);transition:transform .2s}
+#someday.folded #someday-toggle i{transform:rotate(180deg)}
+#someday.folded #someday-list,#someday.folded #someday-form{display:none}
+#someday-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:20px;padding:0 24px;overflow:auto}
+#someday-form{flex:none;padding:0 24px 12px}
+#week-view #someday-form input{max-width:460px}
+
+/* Minimal mode, desktop only: colour floods outwards from the edges of the current column. */
+.curtain{display:none}
+@media(width > 740px) and (height > 660px){
+ .curtain{display:block;position:absolute;top:0;bottom:0;z-index:2;overflow:hidden;visibility:hidden;cursor:pointer;transition:visibility 0s .95s}
+ .curtain-left{left:0;--edge:right;transform-origin:right}
+ .curtain-right{right:0;--edge:left}
+ #board-stage>.curtain-left{width:calc(44px + (100% - 44px)/3)}
+ #board-stage>.curtain-right{width:calc((100% - 44px)/3)}
+ #week-view .curtain{width:calc(100%/9);z-index:3}
+ /* Two waves: a bright one runs ahead, the calm page colour settles over it. The front bulges while it moves. */
+ .curtain::before,.curtain::after{content:"";position:absolute;inset:0;transform:scaleX(0);transition:transform .7s cubic-bezier(.65,0,.15,1),border-radius .7s cubic-bezier(.65,0,.15,1)}
+ .curtain::before{background:linear-gradient(to var(--edge),var(--accent),color-mix(in srgb,var(--accent) 45%,var(--lavender)));transition-delay:.18s}
+ .curtain::after{background:linear-gradient(to var(--edge),var(--page) 35%,color-mix(in srgb,var(--lavender) 75%,var(--page)))}
+ .curtain-left::before,.curtain-left::after{transform-origin:right;border-radius:100% 0 0 100%/50% 0 0 50%}
+ .curtain-right::before,.curtain-right::after{transform-origin:left;border-radius:0 100% 100% 0/0 50% 50% 0}
+ .curtain>button{position:absolute;z-index:1;top:50%;width:36px;height:36px;min-height:0;margin-top:-18px;padding:0;border:1px solid var(--rule);border-radius:50%;background:var(--panel);color:var(--ink);font-size:1.15rem;line-height:1;opacity:0;transition:opacity .2s}
+ .curtain-left>button{right:18px}.curtain-right>button{left:18px}
+ .minimal .curtain{visibility:visible;transition-delay:0s}
+ .minimal .curtain::before,.minimal .curtain::after{transform:none;border-radius:0}
+ .minimal .curtain::before{transition-delay:0s}
+ .minimal .curtain::after{transition-delay:.18s}
+ .minimal .curtain>button{opacity:.55;transition:opacity .3s .7s}
+ .minimal .curtain:hover>button,.minimal .curtain>button:focus-visible{opacity:1;transition-delay:0s}
+ .minimal .board{scroll-snap-type:x mandatory;scroll-padding-left:44px;scrollbar-color:transparent transparent}
+ .minimal .board .month{scroll-snap-align:center}
+ .minimal .board::-webkit-scrollbar-thumb,.minimal .board::-webkit-scrollbar-track{background:transparent}
+}
+@media(min-width:741px) and (max-width:1200px){.week-day-head{padding-inline:8px}.week-day-head b{font-size:.8rem}#week-view .todo{gap:6px;padding-inline:7px;font-size:.82rem}}
+@media(min-width:741px){
+ .week-head{padding-inline:calc(100%/9 + 12px)}
+ #someday-toggle,#someday-list,#someday-form{padding-inline:calc(100%/9 + 12px)}
+}
+@media(max-width:740px){
+ .week-head{padding:8px 14px}.week-head h1{font-size:1.1rem}#week-note{font-size:.68rem;text-align:right}
+ .week-day,.week-day.side{--row:44px;flex-basis:88%;opacity:1;scroll-snap-align:center}
+ .week-day-head{padding:12px 14px 9px}.week-day-head b{font-size:1.2rem}
+ .todo{font-size:1rem;padding:0 14px;gap:12px}.todo-check{width:22px;height:22px;margin-top:11px}.todo-check::after{left:7px;top:3px;width:5px;height:10px}
+ #week-view .week-add input,#week-view #someday-form input,#week-view .todo-edit{font-size:16px;padding-left:16px}
+ #week-view .todo-edit{padding-left:0}.todo-remove{width:36px;height:36px;margin-top:4px}
+ #someday{max-height:46%}#someday-toggle{padding:12px 14px}#someday-list{padding:0;grid-template-columns:1fr}#someday-form{padding:0 0 6px}#week-view #someday-form input{max-width:none}
+}

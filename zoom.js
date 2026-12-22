@@ -1,4 +1,4 @@
-// Three zoom levels below the toolbar: months (the board), one year, six years.
+// Zoom levels below the toolbar: week (week.js), months (the board), one year, six years.
 // Pinch with two fingers (trackpad or touch) is the main way; the toolbar switch is the fallback.
 // Animations touch only transform and opacity, and start a frame after any DOM work.
 import {monthNames} from './i18n.js';
@@ -9,12 +9,12 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 // access(level) → 'open' | 'locked' (shown blurred under an offer card) | 'hidden' (not reachable).
-export function mountZoom({root, board, getCenter, goTo, marked, canGesture, access = () => 'open', onLocked = () => {}}) {
+export function mountZoom({root, board, getCenter, goTo, marked, canGesture, access = () => 'open', onLocked = () => {}, week = null, onLevel = () => {}}) {
   const view = root.querySelector('#zoom-view'), yearLayer = view.querySelector('#year-layer'), yearsLayer = view.querySelector('#years-layer');
   const title = view.querySelector('#zoom-title');
   let level = 'month', zoomYear = new Date().getFullYear(), busy = false;
 
-  const place = () => { view.style.top = board.offsetTop + 'px'; };
+  const place = () => { for (const el of [view, week?.view]) if (el) el.style.top = board.offsetTop + 'px'; };
   addEventListener('resize', () => { place(); if (level === 'years') paintCanvases(); });
 
   // ---- rendering ----
@@ -66,7 +66,8 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture, acc
     const locked = level !== 'month' && access(level) === 'locked';
     view.toggleAttribute('data-locked', locked); if (locked) onLocked(level);
     const select = document.querySelector('#year');
-    if (select && level !== 'month') { if (![...select.options].some(o => Number(o.value) === zoomYear)) select.add(new Option(zoomYear, zoomYear)); select.value = zoomYear; }
+    onLevel(level);
+    if (select && level !== 'month' && level !== 'week') { if (![...select.options].some(o => Number(o.value) === zoomYear)) select.add(new Option(zoomYear, zoomYear)); select.value = zoomYear; }
   }
 
   // ---- animation helpers ----
@@ -173,6 +174,31 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture, acc
     view.hidden = true; view.classList.remove('see-through'); yearLayer.hidden = true; yearsLayer.hidden = true; settle(done);
     busy = false;
   }
+  // The week view covers the board; leaving it puts the board on the month of that week.
+  async function toWeek(day) {
+    if (busy || !week) return; busy = true;
+    if (level !== 'month') { const m = monthFor(zoomYear); goTo(zoomYear, m); hideOverview(); }
+    const c = getCenter(), now = new Date();
+    level = 'week'; head(); place();
+    week.show(day || (c.y === now.getFullYear() && c.m === now.getMonth() ? dayKey(now) : dayKey(new Date(c.y, c.m, 1, 12))));
+    settle(await Promise.all([
+      anim(week.view, [{transform: 'scale(.97)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 260}),
+      anim(board, [{transform: 'none', opacity: 1}, {transform: 'scale(1.06)', opacity: 0}], {duration: 260}),
+    ]));
+    if (level === 'week') board.style.visibility = 'hidden';
+    busy = false;
+  }
+  function leaveWeek() {
+    const [y, m] = week.day.split('-').map(Number);
+    week.hide(); board.style.visibility = ''; level = 'month'; goTo(y, m - 1); head();
+  }
+  async function weekToMonth() {
+    if (busy) return; busy = true;
+    leaveWeek();
+    settle([await anim(board, [{transform: 'scale(1.04)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 260})]);
+    busy = false;
+  }
+  function hideOverview() { view.hidden = true; yearLayer.hidden = true; yearsLayer.hidden = true; board.style.visibility = ''; }
   async function slide(direction) {
     if (busy) return; busy = true;
     const layer = level === 'year' ? yearLayer : yearsLayer, step = level === 'year' ? 1 : 6;
@@ -184,20 +210,23 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture, acc
     busy = false;
   }
 
-  const zoomOut = () => level === 'month' ? (access('year') === 'hidden' ? null : toYear(getCenter().y, getCenter())) : level === 'year' && access('years') !== 'hidden' ? toYears(zoomYear) : null;
+  const zoomOut = () => level === 'week' ? weekToMonth() : level === 'month' ? (access('year') === 'hidden' ? null : toYear(getCenter().y, getCenter())) : level === 'year' && access('years') !== 'hidden' ? toYears(zoomYear) : null;
   const monthFor = y => { const c = getCenter(), now = new Date(); return c.y === y ? c.m : now.getFullYear() === y ? now.getMonth() : 0; };
   function zoomIn() {
     if (level === 'years') return toYear(zoomYear);
     if (level === 'year') return toMonth(zoomYear, monthFor(zoomYear));
+    if (level === 'month') return toWeek();
   }
   function setLevel(next) {
-    if (next === level || (next !== 'month' && access(next) === 'hidden')) return;
+    if (busy || next === level || (next !== 'month' && access(next) === 'hidden')) return;
+    if (next === 'week') return toWeek();
+    if (level === 'week') { if (next === 'month') return weekToMonth(); leaveWeek(); }
     if (next === 'month') return toMonth(zoomYear, monthFor(zoomYear));
     if (next === 'year') return level === 'month' ? toYear(getCenter().y, getCenter()) : toYear(zoomYear);
     if (next === 'years') return toYears(level === 'month' ? getCenter().y : zoomYear);
   }
   function setYear(y) {
-    if (level === 'month' || y === zoomYear || busy) return;
+    if (level === 'month' || level === 'week' || y === zoomYear || busy) return;
     const direction = Math.sign(y - zoomYear); zoomYear = level === 'years' ? y - direction * 6 : y - direction; slide(direction);
   }
 
@@ -218,7 +247,7 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture, acc
     if (b) setLevel(b.dataset.level);
   });
   document.addEventListener('keydown', e => {
-    if (level !== 'month' && e.key === 'Escape' && !document.querySelector('dialog[open]')) zoomIn();
+    if ((level === 'year' || level === 'years') && e.key === 'Escape' && !document.querySelector('dialog[open]')) zoomIn();
   });
 
   // ---- pinch gestures ----
@@ -254,12 +283,13 @@ export function mountZoom({root, board, getCenter, goTo, marked, canGesture, acc
 
   function reset() {
     if (busy || level === 'month') return;
-    level = 'month'; view.hidden = true; yearLayer.hidden = true; yearsLayer.hidden = true; board.style.visibility = ''; head();
+    if (level === 'week') week.hide();
+    level = 'month'; hideOverview(); head();
   }
   head();
   return {
-    get level() { return level; }, head, setLevel, zoomOut, zoomIn, reset, setYear,
+    get level() { return level; }, head, setLevel, toWeek, zoomOut, zoomIn, reset, setYear,
     toMonth: (y, m) => level === 'month' ? false : (toMonth(y, m), true),
-    refresh() { if (level === 'year') drawYear(zoomYear); if (level === 'years') paintCanvases(); },
+    refresh() { if (level === 'week') week.refresh(); if (level === 'year') drawYear(zoomYear); if (level === 'years') paintCanvases(); },
   };
 }

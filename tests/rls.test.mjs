@@ -77,3 +77,16 @@ test('the owner account gets Calemday + SuperTable with no end date',async()=>{
  for(const f of (await readdir(new URL('../supabase/migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort())await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));
  await as(db,O);const p=(await db.query('select calemday.my_plan() as p')).rows[0].p;assert.equal(p.plan,'bundle');assert.equal(p.valid_until,null);
 });
+
+test('week marks and Someday belong to one account; marks follow their event',async()=>{
+ const db=await database();const E='44444444-4444-4444-4444-444444444444';
+ await as(db,A);await db.exec(`insert into calemday.events(id,title,date) values ('${E}','task','2026-12-10');insert into calemday.week_marks(event_id,day,done,task,position) values ('${E}','2026-12-10',true,true,1);insert into calemday.someday(title) values ('idea')`);
+ await db.exec(`insert into calemday.week_marks(user_id,event_id,day,done) values ('${A}','${E}','2026-12-10',false) on conflict (user_id,event_id,day) do update set done=excluded.done`);
+ assert.equal((await db.query('select done from calemday.week_marks')).rows[0].done,false);
+ await as(db,B);for(const table of ['week_marks','someday'])assert.equal((await db.query(`select * from calemday.${table}`)).rows.length,0);
+ await assert.rejects(db.exec(`insert into calemday.week_marks(event_id,day) values ('${E}','2026-12-10')`),'another account’s event');
+ await assert.rejects(db.exec(`insert into calemday.someday(user_id,title) values ('${A}','bad')`));
+ await db.exec('reset role;set role anon');await assert.rejects(db.query('select * from calemday.someday'));
+ await as(db,A);await db.exec(`delete from calemday.events where id='${E}'`);assert.equal((await db.query('select * from calemday.week_marks')).rows.length,0);
+ await db.close();
+});
